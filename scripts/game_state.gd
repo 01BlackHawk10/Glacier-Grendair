@@ -29,6 +29,7 @@ signal fever_updated(meter: float, active: bool, time_left: float, max_time: flo
 signal announcer_callout_requested(text: String, color: Color)
 signal ultimate_updated(charge: float, ready: bool)
 signal ultimate_triggered()
+signal ability_changed(ability_id: String)
 signal daily_streak_popup_requested(streak_days: int, pearl_bonus: int)
 signal badge_unlocked(badge_name: String, badge_desc: String)
 signal mastery_updated()
@@ -49,7 +50,7 @@ const LEGACY_SCORE_KEY := "high_score"
 const BLITZ_DURATION := 90.0
 const FEVER_DURATION := 7.5
 const FISH_MAG_SIZE := 6
-const FISH_RELOAD_TIME := 0.68
+const FISH_RELOAD_TIME := 0.82
 const RELOAD_SWEET_MIN := 0.44
 const RELOAD_SWEET_MAX := 0.72
 const FISH_INITIAL_RESERVE := 20
@@ -59,34 +60,63 @@ const UPGRADE_DEFS := {
 	"blast": {
 		"name": "BLAST RADIUS",
 		"desc": "+12% explosion size per level",
-		"base_cost": 15,
-		"cost_step": 15,
+		"base_cost": 25,
+		"cost_step": 25,
 		"max_level": 5,
 	},
 	"throw": {
 		"name": "THROW SPEED",
-		"desc": "11% faster fish grenade lobbing",
-		"base_cost": 18,
-		"cost_step": 18,
+		"desc": "6% faster fish grenade lobbing",
+		"base_cost": 28,
+		"cost_step": 28,
 		"max_level": 5,
 	},
 	"armor": {
 		"name": "LEDGE ARMOR",
 		"desc": "+25 max ice ledge health",
-		"base_cost": 15,
-		"cost_step": 16,
+		"base_cost": 25,
+		"cost_step": 24,
 		"max_level": 5,
 	},
 	"greed": {
 		"name": "PEARL GREED",
 		"desc": "+25% bonus Pearls from all sources",
-		"base_cost": 20,
-		"cost_step": 20,
+		"base_cost": 32,
+		"cost_step": 30,
 		"max_level": 5,
 	},
 }
 
-const SKIN_ORDER: Array[String] = ["aviator", "commando", "magma", "cyber", "golden"]
+const ABILITY_ORDER: Array[String] = ["aegis_bubble", "cryo_nova", "fish_barrage", "orbital_cannon"]
+
+const ABILITY_DEFS := {
+	"aegis_bubble": {
+		"name": "AEGIS SHIELD",
+		"desc": "Heal +35% ledge HP, shatter shards & push nearby orcas back!",
+		"cost": 180,
+		"accent": Color(0.28, 1.0, 0.64),
+	},
+	"cryo_nova": {
+		"name": "CRYO NOVA",
+		"desc": "Deep-freeze every orca on screen for 5s and deal frost damage!",
+		"cost": 260,
+		"accent": Color(0.30, 0.92, 1.0),
+	},
+	"fish_barrage": {
+		"name": "FISH BARRAGE",
+		"desc": "Carpet-bomb the bay with 8 explosive fish & refill your mag!",
+		"cost": 360,
+		"accent": Color(1.0, 0.62, 0.16),
+	},
+	"orbital_cannon": {
+		"name": "ORBITAL CANNON",
+		"desc": "Call down 9 massive orbital blasts that shred waves & bosses!",
+		"cost": 520,
+		"accent": Color(0.96, 0.34, 0.94),
+	},
+}
+
+const SKIN_ORDER: Array[String] = ["aviator", "commando", "viking", "ninja", "magma", "cyber", "starlight", "golden", "emperor"]
 
 const SKIN_DEFS := {
 	"aviator": {
@@ -98,26 +128,50 @@ const SKIN_DEFS := {
 	"commando": {
 		"name": "ARCTIC COMMANDO",
 		"desc": "Snow-camo armor, frost beret, visor, and twin cryo-pack.",
-		"cost": 35,
+		"cost": 55,
 		"accent": Color(0.32, 0.88, 1.0),
+	},
+	"viking": {
+		"name": "FROST VIKING",
+		"desc": "Iron battle helm, curved ivory horns, and ice-forged pauldrons.",
+		"cost": 90,
+		"accent": Color(0.66, 0.84, 1.0),
+	},
+	"ninja": {
+		"name": "SHADOW PENGUIN",
+		"desc": "Midnight stealth suit, crimson headband, and dual back blades.",
+		"cost": 130,
+		"accent": Color(1.0, 0.24, 0.34),
 	},
 	"magma": {
 		"name": "MAGMA KNIGHT",
 		"desc": "Obsidian forged helm, molten crest, and glowing ember pauldrons.",
-		"cost": 60,
+		"cost": 180,
 		"accent": Color(1.0, 0.36, 0.10),
 	},
 	"cyber": {
 		"name": "NEON CYBER-PENGUIN",
-		"desc": "Midnight chrome suit, holographic visor, and twin neon antennas.",
-		"cost": 85,
+		"desc": "Midnight chrome suit, holographic halo, and twin neon antennas.",
+		"cost": 240,
 		"accent": Color(0.92, 0.24, 1.0),
+	},
+	"starlight": {
+		"name": "STARLIGHT COSMONAUT",
+		"desc": "Cosmic visor dome, nebula jetpack, and orbiting star ring.",
+		"cost": 320,
+		"accent": Color(0.54, 0.68, 1.0),
 	},
 	"golden": {
 		"name": "GOLDEN ACE",
 		"desc": "Gleaming 24k gold flight armor, royal crown, and star emblem.",
-		"cost": 120,
+		"cost": 420,
 		"accent": Color(1.0, 0.86, 0.18),
+	},
+	"emperor": {
+		"name": "ROYAL EMPEROR",
+		"desc": "Sapphire-gold regalia, diamond crown, and floating royal halo.",
+		"cost": 580,
+		"accent": Color(0.38, 1.0, 0.90),
 	},
 }
 
@@ -232,16 +286,7 @@ const DAILY_MODIFIERS: Array[Dictionary] = [
 	},
 ]
 
-const DAILY_RIVAL_NAMES: Array[String] = [
-	"CAPT. FROSTBITE",
-	"ADMIRAL KRILL",
-	"SGT. SNOWBALL",
-	"LT. FLIPPER",
-	"ENSIGN ICEBERG",
-	"CMDR. GLACIER",
-	"ACE PENGUINO",
-	"MAJOR AURORA",
-]
+const DAILY_RIVAL_NAMES: Array[String] = []
 
 const MASTERY_RANKS: Array[Dictionary] = [
 	{"name": "SNOWBALL ROOKIE", "xp": 0, "color": Color(0.75, 0.88, 1.0)},
@@ -356,6 +401,8 @@ var run_pearls: int = 0
 var upgrades: Dictionary = {"blast": 0, "throw": 0, "armor": 0, "greed": 0}
 var unlocked_skins: Array[String] = ["aviator"]
 var selected_skin: String = "aviator"
+var unlocked_abilities: Array[String] = []
+var selected_ability: String = ""
 
 # Daily Challenge state
 var daily_best_date: String = ""
@@ -463,6 +510,8 @@ func _build_save_dict() -> Dictionary:
 		"selectedMode": int(selected_mode),
 		"unlockedSkins": unlocked_skins.duplicate(),
 		"selectedSkin": selected_skin,
+		"unlockedAbilities": unlocked_abilities.duplicate(),
+		"selectedAbility": selected_ability,
 		"dailyBestDate": daily_best_date,
 		"dailyBestScore": daily_best_score,
 		"dailyMedalsClaimed": daily_medals_claimed.duplicate(),
@@ -530,6 +579,22 @@ func _load_save_data() -> void:
 		else:
 			selected_skin = "aviator"
 
+		if raw.get("unlockedAbilities") is Array:
+			var raw_ab: Array = raw["unlockedAbilities"]
+			var cleaned_ab: Array[String] = []
+			for a_item: Variant in raw_ab:
+				var aid := str(a_item)
+				if ABILITY_DEFS.has(aid) and not cleaned_ab.has(aid):
+					cleaned_ab.append(aid)
+			unlocked_abilities = cleaned_ab
+		var saved_ab := str(raw.get("selectedAbility", ""))
+		if ABILITY_DEFS.has(saved_ab) and unlocked_abilities.has(saved_ab):
+			selected_ability = saved_ab
+		elif not unlocked_abilities.is_empty():
+			selected_ability = unlocked_abilities[0]
+		else:
+			selected_ability = ""
+
 		daily_best_date = str(raw.get("dailyBestDate", ""))
 		daily_best_score = _finite_int(raw.get("dailyBestScore", 0), 0)
 		if daily_best_date != get_today_date_str():
@@ -578,6 +643,7 @@ func _load_save_data() -> void:
 	world_changed.emit(int(selected_world))
 	mode_changed.emit(int(selected_mode))
 	skin_changed.emit(selected_skin)
+	ability_changed.emit(selected_ability)
 	hp_changed.emit(ledge_hp, max_ledge_hp)
 	mastery_updated.emit()
 	story_progress_changed.emit()
@@ -648,31 +714,11 @@ func get_daily_challenge_info() -> Dictionary:
 	var silver_score: int = bronze_score + 3200 + (absi(rng.randi()) % 1500)
 	var gold_score: int = silver_score + 4200 + (absi(rng.randi()) % 2000)
 
-	var pool := DAILY_RIVAL_NAMES.duplicate()
-	var rivals: Array[Dictionary] = []
-	var target_scores: Array[int] = [
-		gold_score + 1800 + (absi(rng.randi()) % 1500),
-		gold_score - 300 + (absi(rng.randi()) % 700),
-		silver_score + 400 + (absi(rng.randi()) % 800),
-		bronze_score + 600 + (absi(rng.randi()) % 700),
-		maxi(1400, bronze_score - 900 + (absi(rng.randi()) % 600)),
-	]
-	for i in range(5):
-		var pick: int = absi(rng.randi()) % pool.size()
-		var rname: String = str(pool[pick])
-		pool.remove_at(pick)
-		rivals.append({
-			"name": rname,
-			"score": target_scores[i],
-			"is_player": false,
-		})
-
 	return {
 		"date_str": get_today_date_str(),
 		"seed": seed_val,
 		"world_id": world_id,
 		"modifier": mod_def,
-		"rivals": rivals,
 		"bronze_score": bronze_score,
 		"silver_score": silver_score,
 		"gold_score": gold_score,
@@ -686,24 +732,14 @@ func get_active_daily_modifier() -> Dictionary:
 	return info["modifier"] as Dictionary
 
 
-func get_daily_leaderboard() -> Array[Dictionary]:
-	var info := get_daily_challenge_info()
-	var entries: Array[Dictionary] = []
-	var rivals: Array = info["rivals"]
-	for r_item: Variant in rivals:
-		if r_item is Dictionary:
-			entries.append((r_item as Dictionary).duplicate())
-	var today := get_today_date_str()
-	var p_score := daily_best_score if daily_best_date == today else 0
-	entries.append({
-		"name": "YOU (CMDR. PIPPIN)",
-		"score": p_score,
-		"is_player": true,
-	})
-	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a.get("score", 0)) > int(b.get("score", 0))
-	)
-	return entries
+func get_daily_player_best() -> int:
+	return daily_best_score if daily_best_date == get_today_date_str() else 0
+
+
+func get_daily_claimed_medals() -> Array[String]:
+	if daily_best_date != get_today_date_str():
+		return []
+	return daily_medals_claimed.duplicate()
 
 
 func evaluate_daily_result(run_score: int) -> Dictionary:
@@ -1054,17 +1090,17 @@ func get_blast_radius_mult() -> float:
 
 
 func get_throw_cooldown() -> float:
-	var base := 0.46 * pow(0.92, float(get_upgrade_level("throw")))
+	var base := 0.48 * pow(0.94, float(get_upgrade_level("throw")))
 	if selected_mode == GameMode.BLITZ:
-		base *= 0.88
+		base *= 0.90
 	if fever_active:
-		base *= 0.78
+		base *= 0.80
 	var dmod := get_active_daily_modifier()
 	if not dmod.is_empty():
 		var spd := float(dmod.get("throw_speed_mult", 1.0))
 		if spd > 0.1:
 			base /= spd
-	return maxf(0.24, base)
+	return maxf(0.28, base)
 
 
 func emit_fish_ammo() -> void:
@@ -1215,20 +1251,57 @@ func consume_freeze_grenade() -> bool:
 	return true
 
 
+func is_ability_unlocked(ability_id: String) -> bool:
+	return unlocked_abilities.has(ability_id)
+
+
+func has_any_ability() -> bool:
+	return not selected_ability.is_empty() and unlocked_abilities.has(selected_ability) and ABILITY_DEFS.has(selected_ability)
+
+
+func get_selected_ability_def() -> Dictionary:
+	if has_any_ability():
+		return ABILITY_DEFS[selected_ability]
+	return {}
+
+
+func select_or_unlock_ability(ability_id: String) -> bool:
+	if not ABILITY_DEFS.has(ability_id):
+		return false
+	if is_ability_unlocked(ability_id):
+		selected_ability = ability_id
+		ability_changed.emit(selected_ability)
+		ultimate_updated.emit(ultimate_charge, is_ultimate_ready())
+		save_progress()
+		return true
+	var cost: int = int(ABILITY_DEFS[ability_id]["cost"])
+	if pearls < cost:
+		return false
+	pearls -= cost
+	unlocked_abilities.append(ability_id)
+	selected_ability = ability_id
+	pearls_changed.emit(pearls, run_pearls)
+	ability_changed.emit(selected_ability)
+	ultimate_updated.emit(ultimate_charge, is_ultimate_ready())
+	save_progress()
+	return true
+
+
 func add_ultimate_charge(amount: float) -> void:
-	if phase != Phase.PLAYING:
+	if phase != Phase.PLAYING or not has_any_ability():
 		return
 	var prev := ultimate_charge
 	ultimate_charge = clampf(ultimate_charge + amount, 0.0, 100.0)
 	if ultimate_charge >= 100.0 and prev < 100.0 and not _ultimate_ready_announced:
 		_ultimate_ready_announced = true
+		var ab_name := str(get_selected_ability_def().get("name", "SPECIAL ABILITY"))
 		AudioManager.play_sfx("powerup", -0.5, 1.20, 1.30)
-		announce_event("GLACIAL ORBITAL STRIKE READY!", "Press E or SPACE (or click button) to unleash Supernova Fish!", Color(0.32, 0.96, 1.0))
+		announce_event("%s READY!" % ab_name, "Press E (or click button) to unleash!", get_selected_ability_def().get("accent", Color(0.32, 0.96, 1.0)))
 	ultimate_updated.emit(ultimate_charge, ultimate_charge >= 100.0)
 
 
 func is_ultimate_ready() -> bool:
-	return phase == Phase.PLAYING and ultimate_charge >= 100.0
+	return phase == Phase.PLAYING and has_any_ability() and ultimate_charge >= 100.0
 
 
 func try_trigger_ultimate() -> bool:

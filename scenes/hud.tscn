@@ -9,6 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon_powerup.png" id="7"]
 
 [node name="HUD" type="CanvasLayer"]
+process_mode = 3
 layer = 10
 script = ExtResource("1")
 
@@ -184,6 +185,11 @@ text = "100%"
 layout_mode = 2
 focus_mode = 0
 text = "SFX: ON"
+
+[node name="PauseButton" type="Button" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+focus_mode = 0
+text = "❚❚"
 
 [node name="StoryObjectiveHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
 visible = false
@@ -620,7 +626,7 @@ visible = false
 layout_mode = 2
 size_flags_vertical = 8
 focus_mode = 0
-text = "ORBITAL STRIKE 0%"
+text = "ABILITY LOCKED • SHOP"
 
 [node name="TouchControls" type="HBoxContainer" parent="RootMargin/MainVBox"]
 layout_mode = 2
@@ -791,7 +797,7 @@ text = "RANKS"
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-text = "DAILY BOARD"
+text = "DAILY CHALLENGE"
 
 [node name="TitleLoreBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
 layout_mode = 2
@@ -807,7 +813,7 @@ text = "START BLASTING!"
 
 [node name="ControlsHint" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
 layout_mode = 2
-text = "Click to Lob (No Hold!) • R / Right-Click: Reload • A/D: Strafe • E / Space: Orbital Strike"
+text = "Click to Lob • R / Right-Click: Reload • A/D: Strafe • E: Special Ability • Esc/P: Pause"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -863,16 +869,16 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="DailyPanel" type="PanelContainer" parent="DailyOverlay"]
-custom_minimum_size = Vector2(700, 0)
+custom_minimum_size = Vector2(680, 0)
 layout_mode = 2
 
 [node name="DailyVBox" type="VBoxContainer" parent="DailyOverlay/DailyPanel"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="DailyTitle" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox"]
 layout_mode = 2
-text = "DAILY CHALLENGE & LEADERBOARD"
+text = "DAILY CHALLENGE"
 horizontal_alignment = 1
 
 [node name="DailyDateModLabel" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox"]
@@ -893,19 +899,29 @@ text = "GOLD: 10000 (+50P) • SILVER: 6500 (+30P) • BRONZE: 3500 (+15P)"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="DailyBoardList" type="VBoxContainer" parent="DailyOverlay/DailyPanel/DailyVBox"]
+[node name="DailyStatusPanel" type="PanelContainer" parent="DailyOverlay/DailyPanel/DailyVBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+
+[node name="DailyStatusLabel" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox/DailyStatusPanel"]
+layout_mode = 2
+text = "TODAY'S BEST: 0\nMEDALS CLAIMED: NONE YET"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="DailyButtons" type="HBoxContainer" parent="DailyOverlay/DailyPanel/DailyVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="DailyPlayBtn" type="Button" parent="DailyOverlay/DailyPanel/DailyVBox/DailyButtons"]
 layout_mode = 2
 focus_mode = 0
-text = "PLAY DAILY CHALLENGE!"
+text = "PLAY DAILY!"
+
+[node name="DailyReloadBtn" type="Button" parent="DailyOverlay/DailyPanel/DailyVBox/DailyButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "RELOAD"
 
 [node name="DailyBackBtn" type="Button" parent="DailyOverlay/DailyPanel/DailyVBox/DailyButtons"]
 layout_mode = 2
@@ -977,7 +993,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="SkinsPanel" type="PanelContainer" parent="SkinsOverlay"]
-custom_minimum_size = Vector2(720, 0)
+custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
 
 [node name="SkinsVBox" type="VBoxContainer" parent="SkinsOverlay/SkinsPanel"]
@@ -1004,8 +1020,56 @@ stretch_mode = 5
 layout_mode = 2
 text = "0 PEARLS"
 
-[node name="SkinsGrid" type="GridContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox"]
+[node name="SkinsBodyHBox" type="HBoxContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox"]
 layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SkinsPreviewVBox" type="VBoxContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviewBox" type="PanelContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox"]
+layout_mode = 2
+
+[node name="PreviewSubContainer" type="SubViewportContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewBox"]
+custom_minimum_size = Vector2(240, 260)
+layout_mode = 2
+stretch = true
+
+[node name="SkinPreviewViewport" type="SubViewport" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewBox/PreviewSubContainer"]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+msaa_3d = 0
+size = Vector2i(240, 260)
+render_target_update_mode = 0
+
+[node name="PreviewNameLabel" type="Label" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox"]
+layout_mode = 2
+text = "AVIATOR"
+horizontal_alignment = 1
+
+[node name="PreviewDescLabel" type="Label" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox"]
+layout_mode = 2
+text = "Classic leather flight cap, goggles, and red scarf."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PreviewActionBtn" type="Button" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox"]
+layout_mode = 2
+focus_mode = 0
+text = "EQUIPPED"
+
+[node name="SkinsScroll" type="ScrollContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox"]
+custom_minimum_size = Vector2(510, 380)
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 0
+
+[node name="SkinsGrid" type="GridContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 2
@@ -1062,12 +1126,12 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="ShopPanel" type="PanelContainer" parent="ShopOverlay"]
-custom_minimum_size = Vector2(680, 0)
+custom_minimum_size = Vector2(730, 0)
 layout_mode = 2
 
 [node name="ShopVBox" type="VBoxContainer" parent="ShopOverlay/ShopPanel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="ShopHeaderRow" type="HBoxContainer" parent="ShopOverlay/ShopPanel/ShopVBox"]
 layout_mode = 2
@@ -1089,8 +1153,31 @@ stretch_mode = 5
 layout_mode = 2
 text = "0 PEARLS"
 
-[node name="UpgradeGrid" type="GridContainer" parent="ShopOverlay/ShopPanel/ShopVBox"]
+[node name="ShopScroll" type="ScrollContainer" parent="ShopOverlay/ShopPanel/ShopVBox"]
+custom_minimum_size = Vector2(690, 420)
 layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="ShopScrollVBox" type="VBoxContainer" parent="ShopOverlay/ShopPanel/ShopVBox/ShopScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="UpgradeGrid" type="GridContainer" parent="ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="AbilitiesTitle" type="Label" parent="ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox"]
+layout_mode = 2
+text = "SPECIAL ABILITIES (EQUIP ONE • PRESS [E])"
+horizontal_alignment = 1
+
+[node name="AbilitiesGrid" type="GridContainer" parent="ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 2
@@ -1356,3 +1443,63 @@ layout_mode = 2
 mouse_filter = 2
 text = "Click or Press SPACE to Continue ▶"
 horizontal_alignment = 2
+
+[node name="PauseOverlay" type="Control" parent="."]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseDim" type="ColorRect" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.05, 0.12, 0.62)
+
+[node name="PauseCenter" type="CenterContainer" parent="PauseOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PausePanel" type="PanelContainer" parent="PauseOverlay/PauseCenter"]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+
+[node name="PauseVBox" type="VBoxContainer" parent="PauseOverlay/PauseCenter/PausePanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PauseTitle" type="Label" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
+layout_mode = 2
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="ResumeBtn" type="Button" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
+layout_mode = 2
+focus_mode = 0
+text = "RESUME"
+
+[node name="RestartBtn" type="Button" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
+layout_mode = 2
+focus_mode = 0
+text = "RELOAD / RESTART"
+
+[node name="PauseMuteBtn" type="Button" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
+layout_mode = 2
+focus_mode = 0
+text = "SFX: ON"
+
+[node name="PauseMenuBtn" type="Button" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
+layout_mode = 2
+focus_mode = 0
+text = "MAIN MENU"

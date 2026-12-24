@@ -8,8 +8,7 @@ static var _shared_geyser_mesh: CylinderMesh
 static var _shared_debris_mesh: BoxMesh
 static var _shared_dome_mesh: SphereMesh
 static var _shared_debris_mat: StandardMaterial3D
-static var _active_lights: int = 0
-const MAX_ACTIVE_LIGHTS := 1
+const MAX_ACTIVE_LIGHTS := 0
 
 var _elapsed: float = 0.0
 var _duration: float = 0.84
@@ -51,27 +50,27 @@ static func _ensure_shared_meshes() -> void:
 	fallback_mat.albedo_color = Color.WHITE
 
 	_shared_core_mesh = SphereMesh.new()
-	_shared_core_mesh.radial_segments = 10
-	_shared_core_mesh.rings = 6
+	_shared_core_mesh.radial_segments = 8
+	_shared_core_mesh.rings = 4
 	_shared_core_mesh.material = fallback_mat
 
 	_shared_fire_mesh = SphereMesh.new()
-	_shared_fire_mesh.radial_segments = 12
-	_shared_fire_mesh.rings = 8
+	_shared_fire_mesh.radial_segments = 8
+	_shared_fire_mesh.rings = 5
 	_shared_fire_mesh.material = fallback_mat
 
 	_shared_ring_mesh = TorusMesh.new()
 	_shared_ring_mesh.inner_radius = 0.72
 	_shared_ring_mesh.outer_radius = 1.0
-	_shared_ring_mesh.rings = 18
-	_shared_ring_mesh.ring_segments = 6
+	_shared_ring_mesh.rings = 12
+	_shared_ring_mesh.ring_segments = 4
 	_shared_ring_mesh.material = fallback_mat
 
 	_shared_geyser_mesh = CylinderMesh.new()
 	_shared_geyser_mesh.top_radius = 0.90
 	_shared_geyser_mesh.bottom_radius = 1.55
 	_shared_geyser_mesh.height = 4.4
-	_shared_geyser_mesh.radial_segments = 8
+	_shared_geyser_mesh.radial_segments = 6
 	_shared_geyser_mesh.material = fallback_mat
 
 	_shared_debris_mesh = BoxMesh.new()
@@ -79,8 +78,8 @@ static func _ensure_shared_meshes() -> void:
 	_shared_debris_mesh.material = fallback_mat
 
 	_shared_dome_mesh = SphereMesh.new()
-	_shared_dome_mesh.radial_segments = 12
-	_shared_dome_mesh.rings = 6
+	_shared_dome_mesh.radial_segments = 8
+	_shared_dome_mesh.rings = 4
 	_shared_dome_mesh.is_hemisphere = true
 	_shared_dome_mesh.material = fallback_mat
 
@@ -98,13 +97,10 @@ static func clear_shared() -> void:
 	_shared_debris_mesh = null
 	_shared_dome_mesh = null
 	_shared_debris_mat = null
-	_active_lights = 0
 
 
 func _exit_tree() -> void:
-	if _has_light:
-		_has_light = false
-		_active_lights = maxi(0, _active_lights - 1)
+	pass
 
 
 func setup(blast_radius: float, is_mega: bool = false, is_freeze: bool = false, near_ledge: bool = false) -> void:
@@ -130,18 +126,7 @@ func _make_vibrant_mat(col: Color, alpha: bool = true, additive: bool = false) -
 
 
 func _build_vfx() -> void:
-	# Dynamic flash light only on mega blasts for WebGL2 smoothness
-	if _is_mega and _active_lights < MAX_ACTIVE_LIGHTS:
-		_has_light = true
-		_active_lights += 1
-		_flash_light = OmniLight3D.new()
-		_flash_light.light_color = Color(0.28, 0.92, 1.0) if _is_freeze else Color(1.0, 0.68, 0.18)
-		_flash_light.light_energy = 1.45
-		_flash_light.omni_range = 14.0
-		_flash_light.shadow_enabled = false
-		_flash_light.position.y = 1.5
-		add_child(_flash_light)
-
+	# Dynamic flash light disabled for smooth WebGL2 FPS (no shader recompiles!)
 	# 1. White-hot / icy core flash
 	_core_sphere = MeshInstance3D.new()
 	_core_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -176,25 +161,15 @@ func _build_vfx() -> void:
 	_shock_ring.position.y = 0.22
 	add_child(_shock_ring)
 
-	# 4. Secondary delayed high-velocity pressure shockwave ring + 3D dome on Mega / Freeze blasts only
-	if _is_mega or _is_freeze:
+	# 4. Secondary delayed ring on Mega blasts only (no full-screen transparent dome overdraw!)
+	if _is_mega:
 		_shock_ring_2 = MeshInstance3D.new()
 		_shock_ring_2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shock_ring_2.mesh = _shared_ring_mesh
-		var ring2_col := Color(0.84, 0.99, 1.0, 0.92) if _is_freeze else Color(1.0, 0.44, 0.12, 0.92)
-		_ring2_mat = _make_vibrant_mat(ring2_col, true, true)
+		_ring2_mat = _make_vibrant_mat(Color(1.0, 0.44, 0.12, 0.90), true, true)
 		_shock_ring_2.material_override = _ring2_mat
 		_shock_ring_2.position.y = 0.45
 		add_child(_shock_ring_2)
-
-		_shock_dome = MeshInstance3D.new()
-		_shock_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_shock_dome.mesh = _shared_dome_mesh
-		var dome_col := Color(0.28, 0.92, 1.0, 0.48) if _is_freeze else Color(1.0, 0.62, 0.16, 0.45)
-		_dome_mat = _make_vibrant_mat(dome_col, true, true)
-		_shock_dome.material_override = _dome_mat
-		_shock_dome.position.y = 0.05
-		add_child(_shock_dome)
 
 	# 5. Towering icy water/frost geyser column
 	_geyser = MeshInstance3D.new()
@@ -209,7 +184,7 @@ func _build_vfx() -> void:
 	add_child(_geyser)
 
 	# 6. Single-draw-call MultiMeshInstance3D for flying cartoon chunks / frost crystals!
-	_debris_count = 12 if _is_mega else (8 if (_is_freeze or _near_ledge) else 5)
+	_debris_count = 7 if _is_mega else (4 if (_is_freeze or _near_ledge) else 3)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

@@ -39,7 +39,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 	var radius_mult := GameState.get_blast_radius_mult()
 	if is_mini_cluster:
 		blast_radius = 3.0 * radius_mult
-		spin_speed = 16.5
+		spin_speed = 8.5
 		_base_scale = Vector3(0.68, 0.68, 0.68)
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = _base_scale
@@ -52,7 +52,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_mega_bomb:
 		blast_radius = 7.8 * radius_mult
-		spin_speed = 15.0
+		spin_speed = 7.2
 		_base_scale = Vector3(1.85, 1.85, 1.85)
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = _base_scale
@@ -64,7 +64,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_freeze_grenade:
 		blast_radius = 5.4 * radius_mult
-		spin_speed = 13.5
+		spin_speed = 6.8
 		_base_scale = Vector3(1.32, 1.32, 1.32)
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = _base_scale
@@ -76,7 +76,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_cluster_fish:
 		blast_radius = 4.3 * radius_mult
-		spin_speed = 15.0
+		spin_speed = 7.5
 		_base_scale = Vector3(1.25, 1.25, 1.25)
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = _base_scale
@@ -88,7 +88,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	else:
 		blast_radius = 4.3 * radius_mult
-		spin_speed = 12.5
+		spin_speed = 6.5
 		_base_scale = Vector3.ONE
 
 

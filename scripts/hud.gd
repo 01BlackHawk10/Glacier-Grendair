@@ -1,5 +1,8 @@
 extends CanvasLayer
 
+const PENGUIN_SCRIPT: GDScript = preload("res://scripts/penguin_player.gd")
+const PENGUIN_GLB: PackedScene = preload("res://assets/models/penguin.glb")
+
 var _display_font: FontVariation
 var _body_font: FontVariation
 var _is_touch: bool = false
@@ -22,6 +25,7 @@ var _shop_return_target: String = "title"
 @onready var hp_bar: ProgressBar = $RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow/HpBar
 @onready var hp_value_label: Label = $RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow/HpValue
 @onready var mute_btn: Button = $RootMargin/MainVBox/TopBar/MuteButton
+@onready var pause_btn: Button = $RootMargin/MainVBox/TopBar/PauseButton
 
 @onready var story_objective_holder: CenterContainer = $RootMargin/MainVBox/StoryObjectiveHolder
 @onready var story_objective_panel: PanelContainer = $RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel
@@ -110,8 +114,9 @@ var _shop_return_target: String = "title"
 @onready var daily_date_mod_label: Label = $DailyOverlay/DailyPanel/DailyVBox/DailyDateModLabel
 @onready var daily_mod_desc_label: Label = $DailyOverlay/DailyPanel/DailyVBox/DailyModDescLabel
 @onready var daily_medals_label: Label = $DailyOverlay/DailyPanel/DailyVBox/DailyMedalsLabel
-@onready var daily_board_list: VBoxContainer = $DailyOverlay/DailyPanel/DailyVBox/DailyBoardList
+@onready var daily_status_label: Label = $DailyOverlay/DailyPanel/DailyVBox/DailyStatusPanel/DailyStatusLabel
 @onready var daily_play_btn: Button = $DailyOverlay/DailyPanel/DailyVBox/DailyButtons/DailyPlayBtn
+@onready var daily_reload_btn: Button = $DailyOverlay/DailyPanel/DailyVBox/DailyButtons/DailyReloadBtn
 @onready var daily_back_btn: Button = $DailyOverlay/DailyPanel/DailyVBox/DailyButtons/DailyBackBtn
 
 @onready var ranks_overlay: CenterContainer = $RanksOverlay
@@ -123,7 +128,11 @@ var _shop_return_target: String = "title"
 
 @onready var skins_overlay: CenterContainer = $SkinsOverlay
 @onready var skins_pearl_val: Label = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsHeaderRow/SkinsPearlVal
-@onready var skins_grid: GridContainer = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsGrid
+@onready var skin_preview_viewport: SubViewport = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewBox/PreviewSubContainer/SkinPreviewViewport
+@onready var preview_name_label: Label = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewNameLabel
+@onready var preview_desc_label: Label = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewDescLabel
+@onready var preview_action_btn: Button = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewActionBtn
+@onready var skins_grid: GridContainer = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsScroll/SkinsGrid
 @onready var skins_back_btn: Button = $SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBackBtn
 
 @onready var lore_overlay: CenterContainer = $LoreOverlay
@@ -132,7 +141,8 @@ var _shop_return_target: String = "title"
 
 @onready var shop_overlay: CenterContainer = $ShopOverlay
 @onready var shop_pearl_val: Label = $ShopOverlay/ShopPanel/ShopVBox/ShopHeaderRow/ShopPearlVal
-@onready var upgrade_grid: GridContainer = $ShopOverlay/ShopPanel/ShopVBox/UpgradeGrid
+@onready var upgrade_grid: GridContainer = $ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox/UpgradeGrid
+@onready var abilities_grid: GridContainer = $ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox/AbilitiesGrid
 @onready var shop_back_btn: Button = $ShopOverlay/ShopPanel/ShopVBox/ShopBackBtn
 
 @onready var streak_overlay: CenterContainer = $StreakOverlay
@@ -164,6 +174,12 @@ var _shop_return_target: String = "title"
 @onready var dialogue_text: Label = $CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/DialogueText
 @onready var continue_hint: Label = $CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/ContinueHint
 
+@onready var pause_overlay: Control = $PauseOverlay
+@onready var resume_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/ResumeBtn
+@onready var restart_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/RestartBtn
+@onready var pause_mute_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/PauseMuteBtn
+@onready var pause_menu_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/PauseMenuBtn
+
 const MAX_ACTIVE_POPUPS := 10
 
 var _active_popups: Array[Dictionary] = []
@@ -192,7 +208,15 @@ var _reload_fill_sb: StyleBoxFlat
 var _flash_alpha: float = 0.0
 var _flash_color: Color = Color.WHITE
 var _shop_cards: Dictionary = {}
+var _ability_cards: Dictionary = {}
 var _skin_cards: Dictionary = {}
+var _preview_skin_id: String = "aviator"
+var _preview_pivot: Node3D = null
+var _preview_penguin_model: Node3D = null
+var _preview_skin_accessories: Node3D = null
+var _last_ammo_color_key: int = -1
+var _last_reload_btn_text: String = ""
+var _last_orbital_ab_id: String = ""
 
 # Typewriter effect for cutscene dialogue
 var _cutscene_full_text: String = ""
@@ -230,7 +254,9 @@ func _ready() -> void:
 	_body_font = _make_font("res://assets/fonts/VarelaRound-Regular.ttf")
 
 	_build_shop_cards()
+	_build_ability_cards()
 	_build_skin_cards()
+	_setup_skin_preview()
 	_build_lore_entries()
 	_apply_theme_styles()
 
@@ -239,6 +265,17 @@ func _ready() -> void:
 	retry_btn.pressed.connect(_on_retry_pressed)
 	next_chapter_btn.pressed.connect(_on_next_chapter_pressed)
 	mute_btn.pressed.connect(_on_mute_pressed)
+	pause_btn.pressed.connect(toggle_pause)
+	resume_btn.pressed.connect(func() -> void: set_paused(false))
+	restart_btn.pressed.connect(func() -> void:
+		set_paused(false)
+		_on_retry_pressed()
+	)
+	pause_mute_btn.pressed.connect(_on_mute_pressed)
+	pause_menu_btn.pressed.connect(func() -> void:
+		set_paused(false)
+		_on_menu_pressed()
+	)
 	orbital_btn.pressed.connect(_on_orbital_pressed)
 	reload_btn.pressed.connect(func() -> void: GameState.start_fish_reload(true))
 	title_shop_btn.pressed.connect(func() -> void: _open_shop("title"))
@@ -246,11 +283,13 @@ func _ready() -> void:
 	shop_back_btn.pressed.connect(_close_shop)
 	title_skins_btn.pressed.connect(_open_skins)
 	skins_back_btn.pressed.connect(_close_skins)
+	preview_action_btn.pressed.connect(_on_preview_action_pressed)
 	title_ranks_btn.pressed.connect(_open_ranks)
 	ranks_back_btn.pressed.connect(_close_ranks)
 	title_daily_board_btn.pressed.connect(_open_daily)
 	daily_back_btn.pressed.connect(_close_daily)
 	daily_play_btn.pressed.connect(_on_daily_play_pressed)
+	daily_reload_btn.pressed.connect(_on_daily_reload_pressed)
 	title_lore_btn.pressed.connect(_open_lore)
 	lore_back_btn.pressed.connect(_close_lore)
 	story_back_btn.pressed.connect(_close_story)
@@ -276,14 +315,15 @@ func _ready() -> void:
 
 	touch_controls.visible = false
 	if _is_touch:
-		controls_hint.text = "Tap ocean to lob • Tap RELOAD (hit Gold Bar!) • Tap ORBITAL STRIKE!"
+		controls_hint.text = "Tap ocean to lob • Tap RELOAD (Gold Bar!) • Tap Special Ability • ❚❚ Pause"
 	else:
-		controls_hint.text = "Click to Lob • R / Right-Click: Fast Reload (Hit Gold Bar!) • A/D: Strafe • E: Orbital"
+		controls_hint.text = "Click to Lob • R / Right-Click: Reload (Gold Bar!) • A/D: Strafe • E: Ability • Esc/P: Pause"
 
 	# Connect GameState signals
 	GameState.score_changed.connect(_on_score_changed)
 	GameState.pearls_changed.connect(_on_pearls_changed)
 	GameState.upgrades_changed.connect(_refresh_shop_cards)
+	GameState.ability_changed.connect(_on_ability_changed)
 	GameState.skin_changed.connect(_on_skin_changed)
 	GameState.world_changed.connect(_on_world_changed)
 	GameState.mode_changed.connect(_on_mode_changed)
@@ -325,6 +365,7 @@ func _ready() -> void:
 	streak_overlay.visible = false
 	game_over_overlay.visible = false
 	cutscene_overlay.visible = false
+	pause_overlay.visible = false
 
 	_on_score_changed(GameState.score, GameState.best_score)
 	_on_pearls_changed(GameState.pearls, GameState.run_pearls)
@@ -332,6 +373,7 @@ func _ready() -> void:
 	_refresh_selector_highlights()
 	_refresh_rank_banner()
 	_refresh_shop_cards()
+	_refresh_ability_cards()
 	_refresh_skin_cards()
 	_refresh_story_cards()
 
@@ -348,6 +390,28 @@ func set_cutscene_callbacks(advance_cb: Callable, skip_cb: Callable) -> void:
 func _emit_strafe(dir: float) -> void:
 	if _strafe_callback.is_valid():
 		_strafe_callback.call(dir)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause_game") and not event.is_echo():
+		if GameState.phase == GameState.Phase.PLAYING and not cutscene_overlay.visible:
+			toggle_pause()
+			get_viewport().set_input_as_handled()
+
+
+func toggle_pause() -> void:
+	if GameState.phase != GameState.Phase.PLAYING or cutscene_overlay.visible:
+		return
+	set_paused(not get_tree().paused)
+
+
+func set_paused(paused: bool) -> void:
+	get_tree().paused = paused
+	pause_overlay.visible = paused
+	if paused:
+		AudioManager.play_sfx("click", -3.0, 0.92, 0.98)
+	else:
+		AudioManager.play_sfx("click", -3.0, 1.02, 1.08)
 
 
 func _on_orbital_pressed() -> void:
@@ -521,28 +585,28 @@ func _on_buy_upgrade(key: String) -> void:
 		_refresh_shop_cards()
 
 
-func _build_skin_cards() -> void:
-	for c in skins_grid.get_children():
+func _build_ability_cards() -> void:
+	for c in abilities_grid.get_children():
 		c.queue_free()
-	_skin_cards.clear()
+	_ability_cards.clear()
 
-	for sid: String in GameState.SKIN_ORDER:
-		var def: Dictionary = GameState.SKIN_DEFS[sid]
+	for aid: String in GameState.ABILITY_ORDER:
+		var def: Dictionary = GameState.ABILITY_DEFS[aid]
 		var accent: Color = def["accent"]
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(315, 0)
+		card.custom_minimum_size = Vector2(300, 0)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.07, 0.16, 0.30, 0.92), accent, 14, 2))
+		card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.14, 0.28, 0.92), accent, 14, 2))
 
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 5)
+		vb.add_theme_constant_override("separation", 6)
 		card.add_child(vb)
 
 		var name_lbl := Label.new()
 		name_lbl.text = str(def["name"])
 		name_lbl.add_theme_font_override("font", _display_font)
 		name_lbl.add_theme_font_size_override("font_size", 19)
-		name_lbl.add_theme_color_override("font_color", accent.lightened(0.25))
+		name_lbl.add_theme_color_override("font_color", accent.lightened(0.22))
 		vb.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
@@ -555,7 +619,171 @@ func _build_skin_cards() -> void:
 
 		var btn := Button.new()
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(0, 40 if not _is_touch else 54)
+		btn.custom_minimum_size = Vector2(0, 42 if not _is_touch else 54)
+		btn.pressed.connect(func() -> void: _on_ability_card_pressed(aid))
+		vb.add_child(btn)
+
+		abilities_grid.add_child(card)
+		_ability_cards[aid] = {"card": card, "btn": btn, "accent": accent}
+
+
+func _refresh_ability_cards() -> void:
+	for aid: String in _ability_cards.keys():
+		var refs: Dictionary = _ability_cards[aid]
+		var card: PanelContainer = refs["card"]
+		var btn: Button = refs["btn"]
+		var accent: Color = refs["accent"]
+		var unlocked := GameState.is_ability_unlocked(aid)
+		var equipped := (GameState.selected_ability == aid)
+		var cost: int = int(GameState.ABILITY_DEFS[aid]["cost"])
+
+		if equipped:
+			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.10, 0.24, 0.42, 0.96), Color(1.0, 0.92, 0.28), 14, 3))
+			btn.text = "EQUIPPED"
+			btn.disabled = true
+			_style_button(btn, Color(0.16, 0.48, 0.34), Color(0.16, 0.48, 0.34), Color(0.16, 0.48, 0.34), Color(0.45, 1.0, 0.68), 16)
+		elif unlocked:
+			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.16, 0.30, 0.92), accent, 14, 2))
+			btn.text = "EQUIP"
+			btn.disabled = false
+			_style_button(btn, Color(0.14, 0.46, 0.68), Color(0.20, 0.60, 0.86), Color(0.10, 0.34, 0.52), Color(0.50, 0.94, 1.0), 16)
+		else:
+			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.11, 0.22, 0.88), accent.darkened(0.25), 14, 2))
+			btn.text = "UNLOCK • %d PEARLS" % cost
+			btn.disabled = GameState.pearls < cost
+			_style_button(btn, Color(0.54, 0.22, 0.48), Color(0.70, 0.30, 0.62), Color(0.38, 0.14, 0.34), accent, 15)
+
+
+func _on_ability_card_pressed(aid: String) -> void:
+	var was_unlocked := GameState.is_ability_unlocked(aid)
+	if GameState.select_or_unlock_ability(aid):
+		AudioManager.play_sfx("powerup" if not was_unlocked else "click", -1.5, 1.0, 1.1)
+		_refresh_ability_cards()
+
+
+func _on_ability_changed(_aid: String) -> void:
+	_refresh_ability_cards()
+	_on_ultimate_updated(GameState.ultimate_charge, GameState.is_ultimate_ready())
+
+
+func _setup_skin_preview() -> void:
+	if skin_preview_viewport == null:
+		return
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.84, 0.92, 1.0)
+	env.ambient_light_energy = 0.72
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var we := WorldEnvironment.new()
+	we.environment = env
+	skin_preview_viewport.add_child(we)
+
+	var light := DirectionalLight3D.new()
+	light.shadow_enabled = false
+	light.light_color = Color(1.0, 0.96, 0.90)
+	light.light_energy = 1.05
+	light.rotation_degrees = Vector3(-32.0, 32.0, 0.0)
+	skin_preview_viewport.add_child(light)
+
+	var cam := Camera3D.new()
+	cam.fov = 38.0
+	cam.position = Vector3(0.0, 1.75, 4.35)
+	skin_preview_viewport.add_child(cam)
+	cam.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
+
+	_preview_pivot = Node3D.new()
+	_preview_pivot.name = "PreviewPivot"
+	skin_preview_viewport.add_child(_preview_pivot)
+
+	_preview_penguin_model = PENGUIN_GLB.instantiate() as Node3D
+	if _preview_penguin_model != null:
+		_preview_penguin_model.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+		TexCache.disable_shadows_recursive(_preview_penguin_model)
+		_preview_pivot.add_child(_preview_penguin_model)
+
+	_preview_skin_accessories = Node3D.new()
+	_preview_skin_accessories.name = "PreviewAccessories"
+	_preview_pivot.add_child(_preview_skin_accessories)
+
+	_preview_skin_id = GameState.selected_skin
+	_update_skin_preview(_preview_skin_id)
+	skin_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+func _update_skin_preview(sid: String) -> void:
+	if not GameState.SKIN_DEFS.has(sid):
+		sid = "aviator"
+	_preview_skin_id = sid
+	if _preview_penguin_model != null and _preview_skin_accessories != null:
+		PENGUIN_SCRIPT.apply_skin_to(_preview_penguin_model, _preview_skin_accessories, sid)
+
+	var def: Dictionary = GameState.SKIN_DEFS[sid]
+	var accent: Color = def["accent"]
+	preview_name_label.text = str(def["name"])
+	preview_name_label.add_theme_color_override("font_color", accent.lightened(0.24))
+	preview_desc_label.text = str(def["desc"])
+
+	var unlocked := GameState.is_skin_unlocked(sid)
+	var equipped := (GameState.selected_skin == sid)
+	var cost: int = int(def["cost"])
+	if equipped:
+		preview_action_btn.text = "EQUIPPED"
+		preview_action_btn.disabled = true
+		_style_button(preview_action_btn, Color(0.16, 0.48, 0.34), Color(0.16, 0.48, 0.34), Color(0.16, 0.48, 0.34), Color(0.45, 1.0, 0.68), 16)
+	elif unlocked:
+		preview_action_btn.text = "EQUIP SKIN"
+		preview_action_btn.disabled = false
+		_style_button(preview_action_btn, Color(0.14, 0.46, 0.68), Color(0.20, 0.60, 0.86), Color(0.10, 0.34, 0.52), Color(0.50, 0.94, 1.0), 16)
+	else:
+		preview_action_btn.text = "UNLOCK • %dP" % cost
+		preview_action_btn.disabled = GameState.pearls < cost
+		_style_button(preview_action_btn, Color(0.58, 0.32, 0.10), Color(0.76, 0.44, 0.14), Color(0.42, 0.22, 0.06), Color(1.0, 0.84, 0.32), 16)
+
+
+func _on_preview_action_pressed() -> void:
+	var was_unlocked := GameState.is_skin_unlocked(_preview_skin_id)
+	if GameState.select_or_unlock_skin(_preview_skin_id):
+		AudioManager.play_sfx("coin" if not was_unlocked else "click", -1.5, 1.0, 1.1)
+		_refresh_skin_cards()
+		_update_skin_preview(_preview_skin_id)
+
+
+func _build_skin_cards() -> void:
+	for c in skins_grid.get_children():
+		c.queue_free()
+	_skin_cards.clear()
+
+	for sid: String in GameState.SKIN_ORDER:
+		var def: Dictionary = GameState.SKIN_DEFS[sid]
+		var accent: Color = def["accent"]
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(235, 0)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.07, 0.16, 0.30, 0.92), accent, 14, 2))
+
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 5)
+		card.add_child(vb)
+
+		var name_lbl := Label.new()
+		name_lbl.text = str(def["name"])
+		name_lbl.add_theme_font_override("font", _display_font)
+		name_lbl.add_theme_font_size_override("font_size", 16)
+		name_lbl.add_theme_color_override("font_color", accent.lightened(0.25))
+		vb.add_child(name_lbl)
+
+		var cost_lbl := Label.new()
+		var cost: int = int(def["cost"])
+		cost_lbl.text = "FREE" if cost == 0 else ("%d PEARLS" % cost)
+		cost_lbl.add_theme_font_override("font", _body_font)
+		cost_lbl.add_theme_font_size_override("font_size", 12)
+		cost_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0))
+		vb.add_child(cost_lbl)
+
+		var btn := Button.new()
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(0, 38 if not _is_touch else 50)
 		btn.pressed.connect(func() -> void: _on_skin_card_pressed(sid))
 		vb.add_child(btn)
 
@@ -572,30 +800,32 @@ func _refresh_skin_cards() -> void:
 		var accent: Color = refs["accent"]
 		var unlocked := GameState.is_skin_unlocked(sid)
 		var equipped := (GameState.selected_skin == sid)
+		var is_preview := (_preview_skin_id == sid)
 		var cost: int = int(GameState.SKIN_DEFS[sid]["cost"])
 
-		if equipped:
-			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.10, 0.24, 0.42, 0.96), Color(1.0, 0.92, 0.28), 14, 3))
-			btn.text = "EQUIPPED"
-			btn.disabled = true
-			_style_button(btn, Color(0.16, 0.48, 0.34), Color(0.16, 0.48, 0.34), Color(0.16, 0.48, 0.34), Color(0.45, 1.0, 0.68), 16)
-		elif unlocked:
-			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.07, 0.16, 0.30, 0.92), accent, 14, 2))
-			btn.text = "EQUIP"
-			btn.disabled = false
-			_style_button(btn, Color(0.14, 0.46, 0.68), Color(0.20, 0.60, 0.86), Color(0.10, 0.34, 0.52), Color(0.50, 0.94, 1.0), 16)
+		if is_preview:
+			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.12, 0.24, 0.44, 0.96), Color(1.0, 0.92, 0.28), 14, 3))
+		elif equipped:
+			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.22, 0.36, 0.95), Color(0.42, 1.0, 0.68), 14, 2))
 		else:
-			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.12, 0.24, 0.88), accent.darkened(0.2), 14, 2))
-			btn.text = "UNLOCK • %d PEARLS" % cost
-			btn.disabled = GameState.pearls < cost
-			_style_button(btn, Color(0.58, 0.32, 0.10), Color(0.76, 0.44, 0.14), Color(0.42, 0.22, 0.06), Color(1.0, 0.84, 0.32), 16)
+			card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.13, 0.26, 0.90), accent.darkened(0.15), 14, 2))
+
+		btn.disabled = false
+		if equipped:
+			btn.text = "EQUIPPED"
+			_style_button(btn, Color(0.16, 0.48, 0.34), Color(0.22, 0.60, 0.42), Color(0.12, 0.38, 0.26), Color(0.45, 1.0, 0.68), 14)
+		elif unlocked:
+			btn.text = "PREVIEW / EQUIP"
+			_style_button(btn, Color(0.14, 0.46, 0.68), Color(0.20, 0.60, 0.86), Color(0.10, 0.34, 0.52), Color(0.50, 0.94, 1.0), 14)
+		else:
+			btn.text = "PREVIEW • %dP" % cost
+			_style_button(btn, Color(0.42, 0.24, 0.12), Color(0.58, 0.34, 0.16), Color(0.32, 0.18, 0.08), accent, 14)
 
 
 func _on_skin_card_pressed(sid: String) -> void:
-	var was_unlocked := GameState.is_skin_unlocked(sid)
-	if GameState.select_or_unlock_skin(sid):
-		AudioManager.play_sfx("coin" if not was_unlocked else "click", -1.5, 1.0, 1.1)
-		_refresh_skin_cards()
+	AudioManager.play_sfx("click", -3.0, 1.0, 1.08)
+	_update_skin_preview(sid)
+	_refresh_skin_cards()
 
 
 func _refresh_story_cards() -> void:
@@ -671,65 +901,22 @@ func _refresh_daily_overlay() -> void:
 	daily_medals_label.text = "GOLD: %d (+50P)  •  SILVER: %d (+30P)  •  BRONZE: %d (+15P)" % [
 		int(info["gold_score"]), int(info["silver_score"]), int(info["bronze_score"])
 	]
+	var best_today := GameState.get_daily_player_best()
+	var claimed := GameState.get_daily_claimed_medals()
+	var medals_txt := "NONE YET"
+	if not claimed.is_empty():
+		var upper_m: Array[String] = []
+		for m: String in claimed:
+			upper_m.append(m.to_upper())
+		medals_txt = ", ".join(upper_m)
+	daily_status_label.text = "TODAY'S BEST: %d\nMEDALS CLAIMED: %s\nDAILY GOLD MEDALS EARNED: %d" % [
+		best_today, medals_txt, GameState.daily_golds_earned
+	]
 
-	for c in daily_board_list.get_children():
-		c.queue_free()
 
-	var entries := GameState.get_daily_leaderboard()
-	var gold_req := int(info["gold_score"])
-	var silver_req := int(info["silver_score"])
-	var bronze_req := int(info["bronze_score"])
-
-	for idx in range(entries.size()):
-		var e: Dictionary = entries[idx]
-		var is_player: bool = bool(e.get("is_player", false))
-		var sc: int = int(e.get("score", 0))
-		var medal := "GOLD" if sc >= gold_req else ("SILVER" if sc >= silver_req else ("BRONZE" if sc >= bronze_req else "---"))
-		var row_panel := PanelContainer.new()
-		var bg := Color(0.14, 0.34, 0.52, 0.96) if is_player else Color(0.06, 0.14, 0.26, 0.90)
-		var brd := Color(1.0, 0.90, 0.26) if is_player else Color(0.30, 0.54, 0.78, 0.7)
-		row_panel.add_theme_stylebox_override("panel", _make_panel_style(bg, brd, 10, 2))
-
-		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 12)
-		row_panel.add_child(hb)
-
-		var rank_l := Label.new()
-		rank_l.text = "#%d" % (idx + 1)
-		rank_l.custom_minimum_size = Vector2(40, 0)
-		rank_l.add_theme_font_override("font", _display_font)
-		rank_l.add_theme_font_size_override("font_size", 18)
-		rank_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.24) if idx == 0 else Color(0.72, 0.90, 1.0))
-		hb.add_child(rank_l)
-
-		var name_l := Label.new()
-		name_l.text = str(e.get("name", ""))
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.add_theme_font_override("font", _display_font if is_player else _body_font)
-		name_l.add_theme_font_size_override("font_size", 17)
-		name_l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.52) if is_player else Color(0.92, 0.96, 1.0))
-		hb.add_child(name_l)
-
-		var medal_l := Label.new()
-		medal_l.text = medal
-		medal_l.custom_minimum_size = Vector2(78, 0)
-		medal_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		medal_l.add_theme_font_override("font", _display_font)
-		medal_l.add_theme_font_size_override("font_size", 15)
-		var m_col := Color(1.0, 0.86, 0.18) if medal == "GOLD" else (Color(0.80, 0.90, 1.0) if medal == "SILVER" else (Color(0.92, 0.58, 0.30) if medal == "BRONZE" else Color(0.45, 0.54, 0.66)))
-		medal_l.add_theme_color_override("font_color", m_col)
-		hb.add_child(medal_l)
-
-		var sc_l := Label.new()
-		sc_l.text = str(sc)
-		sc_l.custom_minimum_size = Vector2(90, 0)
-		sc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		sc_l.add_theme_font_override("font", _display_font)
-		sc_l.add_theme_font_size_override("font_size", 19)
-		sc_l.add_theme_color_override("font_color", Color(0.45, 0.98, 1.0) if is_player else Color(1.0, 1.0, 1.0))
-		hb.add_child(sc_l)
-
-		daily_board_list.add_child(row_panel)
+func _on_daily_reload_pressed() -> void:
+	AudioManager.play_sfx("click", -2.5, 1.05, 1.14)
+	_refresh_daily_overlay()
 
 
 func _refresh_ranks_overlay() -> void:
@@ -989,8 +1176,10 @@ func _apply_theme_styles() -> void:
 	event_sub_label.add_theme_font_size_override("font_size", 15)
 	event_sub_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 
-	# Mute & Touch buttons
+	# Mute, Pause & Touch buttons
 	_style_button(mute_btn, Color(0.10, 0.26, 0.46, 0.9), Color(0.16, 0.38, 0.64, 0.95), Color(0.08, 0.20, 0.36, 0.95), panel_border, 19 if _is_touch else 16)
+	_style_button(pause_btn, Color(0.12, 0.28, 0.48, 0.92), Color(0.20, 0.44, 0.72, 0.96), Color(0.08, 0.20, 0.36, 0.95), Color(1.0, 0.88, 0.32), 19 if _is_touch else 16)
+	pause_btn.custom_minimum_size = Vector2(46 if not _is_touch else 62, 0 if not _is_touch else 56)
 	if _is_touch:
 		mute_btn.custom_minimum_size = Vector2(88, 56)
 
@@ -1004,12 +1193,42 @@ func _apply_theme_styles() -> void:
 	($TitleOverlay/TitlePanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(0.45, 0.90, 1.0), 22, 4))
 	($StoryOverlay/StoryPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(1.0, 0.84, 0.32), 22, 4))
 	($DailyOverlay/DailyPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(0.32, 0.96, 1.0), 22, 4))
+	($DailyOverlay/DailyPanel/DailyVBox/DailyStatusPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.20, 0.36, 0.92), Color(0.42, 0.92, 1.0), 14, 2))
 	($RanksOverlay/RanksPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(1.0, 0.66, 0.22), 22, 4))
 	($ShopOverlay/ShopPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(0.42, 0.96, 0.82), 22, 4))
 	($SkinsOverlay/SkinsPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(0.92, 0.42, 1.0), 22, 4))
+	($SkinsOverlay/SkinsPanel/SkinsVBox/SkinsBodyHBox/SkinsPreviewVBox/PreviewBox as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.04, 0.11, 0.24, 0.92), Color(0.54, 0.88, 1.0), 16, 2))
 	($LoreOverlay/LorePanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(1.0, 0.86, 0.28), 22, 4))
 	($StreakOverlay/StreakPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.16, 0.34, 0.96), Color(1.0, 0.88, 0.24), 22, 4))
 	($GameOverOverlay/OverPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(1.0, 0.45, 0.22), 22, 4))
+	($PauseOverlay/PauseCenter/PausePanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.12, 0.26, 0.96), Color(1.0, 0.88, 0.32), 22, 4))
+
+	var ab_hdr: Label = $ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox/AbilitiesTitle
+	ab_hdr.add_theme_font_override("font", _display_font)
+	ab_hdr.add_theme_font_size_override("font_size", 20)
+	ab_hdr.add_theme_color_override("font_color", Color(0.96, 0.56, 1.0))
+
+	preview_name_label.add_theme_font_override("font", _display_font)
+	preview_name_label.add_theme_font_size_override("font_size", 20)
+	preview_desc_label.add_theme_font_override("font", _body_font)
+	preview_desc_label.add_theme_font_size_override("font_size", 13)
+	preview_desc_label.add_theme_color_override("font_color", Color(0.86, 0.94, 1.0))
+	preview_action_btn.custom_minimum_size = Vector2(0, 42 if not _is_touch else 54)
+
+	daily_status_label.add_theme_font_override("font", _display_font)
+	daily_status_label.add_theme_font_size_override("font_size", 18)
+	daily_status_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.52))
+
+	var pause_title: Label = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/PauseTitle
+	pause_title.add_theme_font_override("font", _display_font)
+	pause_title.add_theme_font_size_override("font_size", 36)
+	pause_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.26))
+	_style_button(resume_btn, Color(0.14, 0.58, 0.36), Color(0.20, 0.74, 0.46), Color(0.10, 0.42, 0.26), Color(0.45, 1.0, 0.68), 22)
+	_style_button(restart_btn, Color(0.92, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.76, 0.30, 0.06), Color(1.0, 0.90, 0.32), 20)
+	_style_button(pause_mute_btn, Color(0.12, 0.32, 0.54), Color(0.18, 0.44, 0.72), Color(0.08, 0.24, 0.42), panel_border, 20)
+	_style_button(pause_menu_btn, Color(0.20, 0.26, 0.40), Color(0.30, 0.38, 0.56), Color(0.14, 0.18, 0.30), Color(0.66, 0.80, 0.96), 20)
+	for pb: Button in [resume_btn, restart_btn, pause_mute_btn, pause_menu_btn]:
+		pb.custom_minimum_size = Vector2(0, 48 if not _is_touch else 62)
 
 	var title_lbl: Label = $TitleOverlay/TitlePanel/TitleVBox/TitleLabel
 	title_lbl.add_theme_font_override("font", _display_font)
@@ -1094,8 +1313,10 @@ func _apply_theme_styles() -> void:
 		_style_button(back_b, Color(0.14, 0.34, 0.56), Color(0.20, 0.48, 0.76), Color(0.10, 0.26, 0.44), panel_border, 20)
 		back_b.custom_minimum_size = Vector2(150, 44 if not _is_touch else 58)
 
-	_style_button(daily_play_btn, Color(0.96, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.80, 0.30, 0.06), Color(1.0, 0.92, 0.38), 22)
-	daily_play_btn.custom_minimum_size = Vector2(260, 48 if not _is_touch else 62)
+	_style_button(daily_play_btn, Color(0.96, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.80, 0.30, 0.06), Color(1.0, 0.92, 0.38), 20)
+	daily_play_btn.custom_minimum_size = Vector2(200, 48 if not _is_touch else 62)
+	_style_button(daily_reload_btn, Color(0.12, 0.48, 0.66), Color(0.18, 0.62, 0.84), Color(0.08, 0.36, 0.50), Color(0.48, 0.94, 1.0), 20)
+	daily_reload_btn.custom_minimum_size = Vector2(140, 48 if not _is_touch else 62)
 	_style_button(streak_claim_btn, Color(0.16, 0.60, 0.34), Color(0.22, 0.76, 0.44), Color(0.10, 0.44, 0.24), Color(0.48, 1.0, 0.72), 22)
 	streak_claim_btn.custom_minimum_size = Vector2(200, 48 if not _is_touch else 60)
 
@@ -1233,9 +1454,12 @@ func _hide_all_modals() -> void:
 	daily_overlay.visible = false
 	ranks_overlay.visible = false
 	skins_overlay.visible = false
+	if skin_preview_viewport != null:
+		skin_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	lore_overlay.visible = false
 	shop_overlay.visible = false
 	game_over_overlay.visible = false
+	pause_overlay.visible = false
 
 
 func _open_shop(from_where: String) -> void:
@@ -1243,6 +1467,7 @@ func _open_shop(from_where: String) -> void:
 	_shop_return_target = from_where
 	_hide_all_modals()
 	_refresh_shop_cards()
+	_refresh_ability_cards()
 	shop_overlay.visible = true
 
 
@@ -1258,13 +1483,19 @@ func _close_shop() -> void:
 func _open_skins() -> void:
 	AudioManager.play_sfx("click", -3.0, 1.0, 1.05)
 	_hide_all_modals()
+	_preview_skin_id = GameState.selected_skin
+	_update_skin_preview(_preview_skin_id)
 	_refresh_skin_cards()
 	skins_overlay.visible = true
+	if skin_preview_viewport != null:
+		skin_preview_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
 func _close_skins() -> void:
 	AudioManager.play_sfx("click", -3.0, 0.95, 1.02)
 	skins_overlay.visible = false
+	if skin_preview_viewport != null:
+		skin_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	title_overlay.visible = true
 
 
@@ -1371,6 +1602,11 @@ func _reset_gameplay_hud() -> void:
 	orbital_btn.visible = false
 	touch_controls.visible = false
 	cutscene_overlay.visible = false
+	pause_overlay.visible = false
+	_last_ammo_color_key = -1
+	_last_reload_btn_text = ""
+	_last_orbital_ready = -1
+	_last_orbital_ab_id = ""
 	_flash_alpha = 0.0
 	if screen_flash != null:
 		screen_flash.color = Color(1, 1, 1, 0)
@@ -1382,11 +1618,13 @@ func _reset_gameplay_hud() -> void:
 
 
 func _on_returned_to_title() -> void:
+	get_tree().paused = false
 	_hide_all_modals()
 	_reset_gameplay_hud()
 	_refresh_selector_highlights()
 	_refresh_rank_banner()
 	_refresh_shop_cards()
+	_refresh_ability_cards()
 	_refresh_skin_cards()
 	title_overlay.visible = true
 
@@ -1420,10 +1658,13 @@ func _on_next_chapter_pressed() -> void:
 
 func _on_mute_pressed() -> void:
 	var is_muted := AudioManager.toggle_mute()
-	mute_btn.text = "SFX: OFF" if is_muted else "SFX: ON"
+	var txt := "SFX: OFF" if is_muted else "SFX: ON"
+	mute_btn.text = txt
+	pause_mute_btn.text = txt
 
 
 func _on_game_started() -> void:
+	get_tree().paused = false
 	_hide_all_modals()
 	streak_overlay.visible = false
 	_reset_gameplay_hud()
@@ -1439,7 +1680,8 @@ func _on_game_started() -> void:
 		var mod_def := GameState.get_active_daily_modifier()
 		_show_banner("DAILY: " + str(mod_def.get("name", "")), str(mod_def.get("desc", "")), Color(0.35, 0.96, 1.0), 3.2)
 	elif GameState.selected_mode != GameState.GameMode.STORY:
-		_show_banner(mode_name.to_upper() + "!", world_name + " — Charge ORBITAL STRIKE & FEVER MODE!", Color(0.45, 0.96, 1.0))
+		var ab_hint := "Charge your Special Ability & FEVER MODE!" if GameState.has_any_ability() else "Earn Pearls to unlock Special Abilities in Shop!"
+		_show_banner(mode_name.to_upper() + "!", world_name + " — " + ab_hint, Color(0.45, 0.96, 1.0))
 
 
 func _on_game_over() -> void:
@@ -1529,8 +1771,10 @@ func _on_pearls_changed(total_pearls: int, _run_pearls: int) -> void:
 	_last_pearls = total_pearls
 	if shop_overlay.visible:
 		_refresh_shop_cards()
+		_refresh_ability_cards()
 	if skins_overlay.visible:
 		_refresh_skin_cards()
+		_update_skin_preview(_preview_skin_id)
 
 
 func _on_combo_changed(combo: int, ratio: float) -> void:
@@ -1642,62 +1886,99 @@ func _on_fish_ammo_changed(in_mag: int, mag_size: int, reserve: int, reloading: 
 	if reloading:
 		var can_try_active := not GameState.reload_active_attempted
 		var in_sweet := can_try_active and reload_progress >= GameState.RELOAD_SWEET_MIN and reload_progress <= GameState.RELOAD_SWEET_MAX
-		reload_sweet_spot.visible = can_try_active
-		reload_sweet_spot.color = Color(1.0, 0.99, 0.80, 1.0) if in_sweet else Color(1.0, 0.90, 0.22, 0.95)
+		if reload_sweet_spot.visible != can_try_active:
+			reload_sweet_spot.visible = can_try_active
+		var color_key := 10 if in_sweet else (11 if GameState.reload_active_attempted else 12)
+		var btn_txt := ""
 		if in_sweet:
 			ammo_label.text = ("TAP NOW!  (+%d)" if _is_touch else "HIT [R] NOW!  (+%d)") % reserve
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.40))
-			reload_btn.text = "HIT NOW!" if _is_touch else "HIT [R]!"
+			btn_txt = "HIT NOW!" if _is_touch else "HIT [R]!"
 		elif GameState.reload_active_attempted:
 			ammo_label.text = "FUMBLE...  (+%d)" % reserve
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.46, 0.30))
-			reload_btn.text = "WAIT..."
+			btn_txt = "WAIT..."
 		else:
 			ammo_label.text = "RELOADING...  (+%d)" % reserve
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24))
-			reload_btn.text = "RELOAD" if _is_touch else "RELOAD [R]"
+			btn_txt = "RELOAD" if _is_touch else "RELOAD [R]"
+		if _last_ammo_color_key != color_key:
+			_last_ammo_color_key = color_key
+			if color_key == 10:
+				reload_sweet_spot.color = Color(1.0, 0.99, 0.80, 1.0)
+				ammo_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.40))
+				if _reload_fill_sb != null:
+					_reload_fill_sb.bg_color = Color(1.0, 0.96, 0.38)
+			elif color_key == 11:
+				ammo_label.add_theme_color_override("font_color", Color(1.0, 0.46, 0.30))
+				if _reload_fill_sb != null:
+					_reload_fill_sb.bg_color = Color(1.0, 0.78, 0.16)
+			else:
+				reload_sweet_spot.color = Color(1.0, 0.90, 0.22, 0.95)
+				ammo_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24))
+				if _reload_fill_sb != null:
+					_reload_fill_sb.bg_color = Color(1.0, 0.78, 0.16)
+		if _last_reload_btn_text != btn_txt:
+			_last_reload_btn_text = btn_txt
+			reload_btn.text = btn_txt
 		reload_bar.value = clampf(reload_progress * 100.0, 0.0, 100.0)
-		if _reload_fill_sb != null:
-			_reload_fill_sb.bg_color = Color(1.0, 0.96, 0.38) if in_sweet else Color(1.0, 0.78, 0.16)
 		reload_btn.disabled = not can_try_active
 		_last_mag = in_mag
 	else:
-		reload_sweet_spot.visible = false
-		reload_btn.text = "RELOAD" if _is_touch else "RELOAD [R]"
+		if reload_sweet_spot.visible:
+			reload_sweet_spot.visible = false
+		var btn_txt := "RELOAD" if _is_touch else "RELOAD [R]"
+		if _last_reload_btn_text != btn_txt:
+			_last_reload_btn_text = btn_txt
+			reload_btn.text = btn_txt
 		ammo_label.text = "%d / %d  (+%d)" % [in_mag, mag_size, reserve]
 		reload_bar.value = (float(in_mag) / float(maxi(mag_size, 1))) * 100.0
 		if _last_mag >= 0 and in_mag < _last_mag:
 			_ammo_pop = maxf(_ammo_pop, 1.12)
 		_last_mag = in_mag
-		if in_mag <= 0 and reserve <= 0:
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.30, 0.26))
-			if _reload_fill_sb != null:
-				_reload_fill_sb.bg_color = Color(1.0, 0.24, 0.22)
-		elif in_mag <= 1:
-			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20))
-			if _reload_fill_sb != null:
-				_reload_fill_sb.bg_color = Color(1.0, 0.56, 0.16)
-		else:
-			ammo_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
-			if _reload_fill_sb != null:
-				_reload_fill_sb.bg_color = Color(0.32, 0.92, 1.0)
+		var color_key := 0 if (in_mag <= 0 and reserve <= 0) else (1 if in_mag <= 1 else 2)
+		if _last_ammo_color_key != color_key:
+			_last_ammo_color_key = color_key
+			if color_key == 0:
+				ammo_label.add_theme_color_override("font_color", Color(1.0, 0.30, 0.26))
+				if _reload_fill_sb != null:
+					_reload_fill_sb.bg_color = Color(1.0, 0.24, 0.22)
+			elif color_key == 1:
+				ammo_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20))
+				if _reload_fill_sb != null:
+					_reload_fill_sb.bg_color = Color(1.0, 0.56, 0.16)
+			else:
+				ammo_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+				if _reload_fill_sb != null:
+					_reload_fill_sb.bg_color = Color(0.32, 0.92, 1.0)
 		reload_btn.disabled = (in_mag >= mag_size or reserve <= 0)
 
 
 func _on_ultimate_updated(charge: float, ready: bool) -> void:
 	orbital_btn.visible = GameState.phase == GameState.Phase.PLAYING
+	if not GameState.has_any_ability():
+		orbital_btn.disabled = true
+		orbital_btn.text = "ABILITY LOCKED • SHOP"
+		if _last_orbital_ready != -2:
+			_last_orbital_ready = -2
+			_last_orbital_ab_id = ""
+			_style_button(orbital_btn, Color(0.10, 0.12, 0.20, 0.80), Color(0.10, 0.12, 0.20), Color(0.10, 0.12, 0.20), Color(0.34, 0.38, 0.48, 0.65), 15 if not _is_touch else 19)
+		return
+	var ab_def := GameState.get_selected_ability_def()
+	var ab_id := GameState.selected_ability
+	var ab_name := str(ab_def.get("name", "ABILITY"))
+	var ab_accent: Color = ab_def.get("accent", Color(0.35, 0.86, 1.0)) as Color
 	orbital_btn.disabled = not ready
 	var ready_int := 1 if ready else 0
 	if ready:
-		orbital_btn.text = "ORBITAL STRIKE! [E]" if not _is_touch else "ORBITAL STRIKE!"
-		if _last_orbital_ready != ready_int:
+		orbital_btn.text = ("%s! [E]" if not _is_touch else "%s!") % ab_name
+		if _last_orbital_ready != ready_int or _last_orbital_ab_id != ab_id:
 			_last_orbital_ready = ready_int
-			_style_button(orbital_btn, Color(0.10, 0.62, 0.88), Color(0.20, 0.78, 1.0), Color(0.08, 0.46, 0.68), Color(1.0, 0.92, 0.28), 19 if not _is_touch else 24)
+			_last_orbital_ab_id = ab_id
+			_style_button(orbital_btn, ab_accent.darkened(0.35), ab_accent.darkened(0.15), ab_accent.darkened(0.50), Color(1.0, 0.94, 0.32), 18 if not _is_touch else 22)
 	else:
-		orbital_btn.text = "ORBITAL %d%%" % int(round(charge))
-		if _last_orbital_ready != ready_int:
+		orbital_btn.text = "%s %d%%" % [ab_name, int(round(charge))]
+		if _last_orbital_ready != ready_int or _last_orbital_ab_id != ab_id:
 			_last_orbital_ready = ready_int
-			_style_button(orbital_btn, Color(0.08, 0.18, 0.32, 0.84), Color(0.12, 0.24, 0.40), Color(0.06, 0.14, 0.26), Color(0.32, 0.64, 0.84, 0.7), 18 if not _is_touch else 22)
+			_last_orbital_ab_id = ab_id
+			_style_button(orbital_btn, Color(0.08, 0.18, 0.32, 0.84), Color(0.12, 0.24, 0.40), Color(0.06, 0.14, 0.26), ab_accent.darkened(0.15), 17 if not _is_touch else 21)
 
 
 func _on_announcer_callout(text: String, color: Color) -> void:
@@ -1837,6 +2118,10 @@ func _on_popup_requested(world_pos: Vector3, text: String, color: Color, big: bo
 
 
 func _process(delta: float) -> void:
+	if skins_overlay.visible and _preview_pivot != null:
+		_preview_pivot.rotation.y += delta * 1.15
+	if get_tree().paused:
+		return
 	if _flash_alpha > 0.0:
 		_flash_alpha = maxf(0.0, _flash_alpha - delta * 2.2)
 		screen_flash.color = Color(_flash_color.r, _flash_color.g, _flash_color.b, _flash_alpha)

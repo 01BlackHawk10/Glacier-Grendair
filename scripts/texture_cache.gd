@@ -37,7 +37,6 @@ static func get_textured_material(
 	m.albedo_color = albedo
 	if tex != null:
 		m.albedo_texture = tex
-	m.uv1_triplanar = true
 	m.uv1_scale = uv_scale
 	m.roughness = roughness
 	m.metallic = metallic
@@ -81,7 +80,6 @@ static func enhance_model_with_texture(
 						dup = sm.duplicate() as StandardMaterial3D
 						if dup != null:
 							dup.albedo_texture = tex
-							dup.uv1_triplanar = true
 							dup.uv1_scale = uv_scale
 							if roughness_mul != 1.0:
 								dup.roughness = clampf(dup.roughness * roughness_mul, 0.08, 1.0)

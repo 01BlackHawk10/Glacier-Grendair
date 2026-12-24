@@ -30,25 +30,18 @@ void fragment() {
 	vec3 base_col = mix(shallow_color.rgb, deep_color.rgb, v_depth_t);
 
 	float c1 = texture(caustics_tex, v_uv1).r;
-	float c_mix = c1;
-	if (v_depth_t < 0.72) {
-		float c2 = texture(caustics_tex, v_uv2).r;
-		c_mix = (c1 + c2) * 0.52;
-	}
-	float caustic = smoothstep(0.56, 0.86, c_mix);
+	float caustic = smoothstep(0.56, 0.88, c1);
 	float ridge = smoothstep(0.18, 0.29, v_wave);
 
-	// Only evaluate ledge foam sin() wave inside the wider shoreline strip
 	float ledge_foam = 0.0;
 	float ledge_dist = abs(v_world_xz.y + 3.15);
-	if (ledge_dist < 2.2 && abs(v_world_xz.x) < 16.0) {
-		float foam_wave = sin(v_world_xz.x * 1.15 + TIME * 2.6) * 0.30;
-		ledge_foam = 1.0 - smoothstep(0.35, 1.7 + foam_wave, ledge_dist);
+	if (ledge_dist < 1.9 && abs(v_world_xz.x) < 16.0) {
+		ledge_foam = 1.0 - smoothstep(0.35, 1.85, ledge_dist);
 	}
 
-	float highlight = clamp(caustic * 0.34 + ridge * 0.20 + ledge_foam * 0.78, 0.0, 1.0);
+	float highlight = clamp(caustic * 0.36 + ridge * 0.22 + ledge_foam * 0.78, 0.0, 1.0);
 	ALBEDO = mix(base_col, foam_color.rgb, highlight);
-	EMISSION = emission_color.rgb * emission_strength * (0.18 + highlight * 0.95);
-	ROUGHNESS = 0.26;
-	SPECULAR = 0.55;
+	EMISSION = emission_color.rgb * emission_strength * (0.18 + highlight * 0.90);
+	ROUGHNESS = 0.38;
+	SPECULAR = 0.30;
 }

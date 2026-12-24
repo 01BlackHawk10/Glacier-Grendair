@@ -13,9 +13,9 @@ const ORCA_SCRIPT: GDScript = preload("res://scripts/orca_enemy.gd")
 const WORLD_FEATURE_SCRIPT: GDScript = preload("res://scripts/world_feature.gd")
 const STORY_COMPANION_SCRIPT: GDScript = preload("res://scripts/story_companion.gd")
 
-const MAX_ACTIVE_EXPLOSIONS := 5
-const AMBIENT_MOTE_COUNT := 16
-const ARC_DOT_COUNT := 12
+const MAX_ACTIVE_EXPLOSIONS := 3
+const AMBIENT_MOTE_COUNT := 10
+const ARC_DOT_COUNT := 8
 
 @export var aim_min_z: float = -56.0
 @export var aim_max_z: float = -3.8
@@ -40,6 +40,8 @@ var _arc_dot_mat: StandardMaterial3D
 var _reticle_mat: StandardMaterial3D
 var _active_touch_id: int = -1
 var _last_reticle_mode: int = -1
+var _last_arc_aim: Vector3 = Vector3(999.0, 999.0, 999.0)
+var _last_arc_px: float = 999.0
 
 # Juicy camera shake, roll kick, FOV punch, micro-zoom punch & hit-stop
 var _shake_trauma: float = 0.0
@@ -138,10 +140,15 @@ func _ready() -> void:
 
 	arc_preview_root.visible = false
 	reticle_ring.visible = false
+	if sun_light != null:
+		sun_light.shadow_enabled = false
+	if OS.has_feature("web"):
+		get_viewport().scaling_3d_scale = 0.78
 	_apply_world_theme(int(GameState.selected_world))
 
 
 func _exit_tree() -> void:
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	TexCache.clear_cache()
 	EXPLOSION_SCRIPT.clear_shared()
@@ -549,6 +556,7 @@ func _on_touch_strafe(dir: float) -> void:
 
 
 func _on_game_started() -> void:
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_hitstop_active = false
 	_cutscene_active = false
@@ -560,6 +568,8 @@ func _on_game_started() -> void:
 	_boss_intro_shown_this_wave = false
 	_banter_combo_cd = 0.0
 	_banter_low_hp_cd = 0.0
+	_last_arc_aim = Vector3(999.0, 999.0, 999.0)
+	_last_arc_px = 999.0
 	_clear_dynamic_entities()
 	if penguin != null:
 		penguin.position = Vector3(0.0, 2.6, 0.2)
@@ -602,6 +612,7 @@ func _on_game_started() -> void:
 
 
 func _on_game_over() -> void:
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_hitstop_active = false
 	_cutscene_active = false
@@ -614,6 +625,7 @@ func _on_game_over() -> void:
 
 
 func _on_returned_to_title() -> void:
+	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_hitstop_active = false
 	_cutscene_active = false
@@ -1046,7 +1058,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_skip_cutscene()
 		return
 
-	if GameState.phase != GameState.Phase.PLAYING:
+	if get_tree().paused or GameState.phase != GameState.Phase.PLAYING:
 		return
 
 	# Reload & Ultimate hotkeys
@@ -1149,7 +1161,7 @@ func _update_ambient_particles(delta: float) -> void:
 	if _ambient_mm_inst == null:
 		return
 	_mote_accum += delta
-	if _mote_accum < 0.033:
+	if _mote_accum < 0.066:
 		return
 	var step := _mote_accum
 	_mote_accum = 0.0
@@ -1237,19 +1249,23 @@ func _update_camera(delta: float) -> void:
 func _update_arc_preview(delta: float) -> void:
 	if penguin == null or _arc_mm_inst == null:
 		return
-	var arc: Dictionary = penguin.compute_arc_velocity(_aim_world_pos)
-	var start: Vector3 = arc["start"]
-	var vel: Vector3 = arc["velocity"]
-	var total_t: float = arc["flight_time"]
-	var grav: float = float(arc.get("gravity", penguin.gravity_strength))
+	var px: float = penguin.position.x
+	if not _aim_world_pos.is_equal_approx(_last_arc_aim) or absf(px - _last_arc_px) > 0.01:
+		_last_arc_aim = _aim_world_pos
+		_last_arc_px = px
+		var arc: Dictionary = penguin.compute_arc_velocity(_aim_world_pos)
+		var start: Vector3 = arc["start"]
+		var vel: Vector3 = arc["velocity"]
+		var total_t: float = arc["flight_time"]
+		var grav: float = float(arc.get("gravity", penguin.gravity_strength))
 
-	var mm := _arc_mm_inst.multimesh
-	for i in range(ARC_DOT_COUNT):
-		var frac := float(i + 1) / float(ARC_DOT_COUNT + 1)
-		var t := frac * total_t
-		var p := start + vel * t + Vector3(0.0, -0.5 * grav * t * t, 0.0)
-		var s := _arc_dot_scales[i]
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), arc_preview_root.to_local(p)))
+		var mm := _arc_mm_inst.multimesh
+		for i in range(ARC_DOT_COUNT):
+			var frac := float(i + 1) / float(ARC_DOT_COUNT + 1)
+			var t := frac * total_t
+			var p := start + vel * t + Vector3(0.0, -0.5 * grav * t * t, 0.0)
+			var s := _arc_dot_scales[i]
+			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), arc_preview_root.to_local(p)))
 
 	_reticle_pulse += delta * (9.5 if GameState.fever_active else 6.0)
 	var base_scale := 1.55 if GameState.has_mega_bomb() else (1.28 if GameState.has_freeze_grenade() else 1.0)
@@ -1542,36 +1558,117 @@ func _on_boss_slam_impact(damage: int, hit_pos: Vector3) -> void:
 
 
 # ------------------------------------------------------------------
-# Ultimate Ability: GLACIAL ORBITAL STRIKE (Supernova Fish Barrage!)
+# Unlockable Special Abilities
 # ------------------------------------------------------------------
 func _on_ultimate_triggered() -> void:
-	AudioManager.play_sfx("mega_boom", 0.5, 0.78, 0.88)
-	GameState.trigger_announcer("orbital_strike", "GLACIAL ORBITAL STRIKE!", Color(0.32, 0.96, 1.0), 3)
-	GameState.trigger_flash(Color(0.35, 0.95, 1.0), 0.52)
-	GameState.trigger_shake(1.35)
-	_fov_kick = maxf(_fov_kick, 5.5)
-	GameState.trigger_hitstop(0.18, 0.28)
+	var ab_id: String = GameState.selected_ability
 	if penguin != null:
 		penguin.play_celebration()
-	_run_orbital_barrage()
+	match ab_id:
+		"aegis_bubble":
+			_execute_aegis_shield()
+		"cryo_nova":
+			_execute_cryo_nova()
+		"fish_barrage":
+			_execute_fish_barrage()
+		_:
+			AudioManager.play_sfx("mega_boom", 0.5, 0.78, 0.88)
+			GameState.trigger_announcer("orbital_strike", "ORBITAL CANNON!", Color(0.96, 0.34, 0.94), 3)
+			GameState.trigger_flash(Color(0.95, 0.38, 1.0), 0.50)
+			GameState.trigger_shake(1.30)
+			_fov_kick = maxf(_fov_kick, 5.2)
+			GameState.trigger_hitstop(0.14, 0.28)
+			_run_orbital_barrage()
+
+
+func _execute_aegis_shield() -> void:
+	var heal_amt := maxi(25, int(round(float(GameState.max_ledge_hp) * 0.35)))
+	GameState.heal_ledge(heal_amt)
+	AudioManager.play_sfx("powerup", 0.0, 0.90, 1.02)
+	AudioManager.play_sfx("freeze", -1.5, 0.95, 1.10)
+	GameState.trigger_announcer("aegis_shield", "AEGIS SHIELD! +%d HP" % heal_amt, Color(0.28, 1.0, 0.64), 3)
+	GameState.trigger_flash(Color(0.28, 1.0, 0.64), 0.42)
+	GameState.trigger_shake(0.85)
+	_spawn_explosion_vfx(Vector3(0.0, 1.2, -9.0), 8.2, false, true, true)
+
+	for shard in get_tree().get_nodes_in_group("boss_shards"):
+		if is_instance_valid(shard) and shard.is_inside_tree():
+			shard.take_blast_counter()
+
+	for orca in get_tree().get_nodes_in_group("orcas"):
+		if is_instance_valid(orca) and orca.is_inside_tree() and orca.global_position.z > -28.0:
+			orca.global_position.z = maxf(orca.global_position.z - 14.0, -52.0)
+			if orca.has_method("apply_emp_stun"):
+				orca.apply_emp_stun(1.4)
+			GameState.popup_requested.emit(orca.global_position + Vector3(0.0, 2.5, 0.0), "PUSHED BACK!", Color(0.28, 1.0, 0.64), false)
+
+
+func _execute_cryo_nova() -> void:
+	GameState.cryo_freeze_timer = maxf(GameState.cryo_freeze_timer, 5.0)
+	AudioManager.play_sfx("freeze", 0.5, 0.78, 0.90)
+	GameState.trigger_announcer("cryo_nova", "CRYO NOVA!", Color(0.30, 0.92, 1.0), 3)
+	GameState.trigger_flash(Color(0.30, 0.92, 1.0), 0.50)
+	GameState.trigger_shake(1.05)
+	_fov_kick = maxf(_fov_kick, 4.0)
+	_spawn_explosion_vfx(Vector3(0.0, 1.4, -22.0), 10.0, true, true, true)
+
+	for orca in get_tree().get_nodes_in_group("orcas"):
+		if is_instance_valid(orca) and orca.is_inside_tree():
+			if orca.has_method("apply_freeze_lock"):
+				orca.apply_freeze_lock(5.0)
+			orca.take_blast_damage(1, true, Vector3(0.0, 0.2, -22.0))
+
+
+func _execute_fish_barrage() -> void:
+	GameState.fish_in_mag = GameState.FISH_MAG_SIZE
+	GameState.fish_reloading = false
+	GameState.emit_fish_ammo()
+	AudioManager.play_sfx("throw", 0.0, 0.92, 1.05)
+	GameState.trigger_announcer("fish_barrage", "FISH BARRAGE!", Color(1.0, 0.62, 0.16), 3)
+	GameState.trigger_flash(Color(1.0, 0.68, 0.22), 0.36)
+	GameState.trigger_shake(0.90)
+	_run_fish_barrage()
+
+
+func _run_fish_barrage() -> void:
+	if penguin == null:
+		return
+	for i in range(8):
+		if not is_inside_tree() or GameState.phase != GameState.Phase.PLAYING:
+			return
+		var tx := lerpf(-18.0, 18.0, float(i) / 7.0)
+		var tz := -16.0 - float((i % 3) * 8.5)
+		var target := Vector3(tx, 0.2, tz)
+		var arc: Dictionary = penguin.compute_arc_velocity(target)
+		var start_p: Vector3 = arc["start"] + Vector3(0.0, 1.2, 0.0)
+		var vel: Vector3 = arc["velocity"]
+		var g: Node3D = GRENADE_SCENE.instantiate()
+		entities_root.add_child(g)
+		var eff_grav: float = penguin.get_effective_gravity() if penguin.has_method("get_effective_gravity") else penguin.gravity_strength
+		g.launch(start_p, vel, eff_grav, true, false, false, false)
+		g.detonated.connect(_on_explosion_triggered)
+		AudioManager.play_sfx("throw", -4.0, 1.0 + float(i) * 0.03, 1.08 + float(i) * 0.03)
+		await get_tree().create_timer(0.10, false).timeout
 
 
 func _run_orbital_barrage() -> void:
 	var strike_targets: Array[Vector3] = [
-		Vector3(-16.0, 0.2, -18.0),
-		Vector3(16.0, 0.2, -21.0),
-		Vector3(0.0, 0.2, -26.0),
-		Vector3(-10.0, 0.2, -37.0),
-		Vector3(10.0, 0.2, -37.0),
-		Vector3(0.0, 0.2, -15.0),
-		Vector3(0.0, 0.2, -45.0),
+		Vector3(-18.0, 0.2, -16.0),
+		Vector3(18.0, 0.2, -19.0),
+		Vector3(0.0, 0.2, -24.0),
+		Vector3(-11.0, 0.2, -34.0),
+		Vector3(11.0, 0.2, -34.0),
+		Vector3(-16.0, 0.2, -44.0),
+		Vector3(16.0, 0.2, -44.0),
+		Vector3(0.0, 0.2, -14.0),
+		Vector3(0.0, 0.2, -48.0),
 	]
 	for idx in range(strike_targets.size()):
 		if not is_inside_tree() or GameState.phase != GameState.Phase.PLAYING:
 			return
 		var target := strike_targets[idx]
 		_spawn_orbital_meteor_impact(target)
-		await get_tree().create_timer(0.11, true).timeout
+		await get_tree().create_timer(0.12, false).timeout
 
 
 func _spawn_orbital_meteor_impact(pos: Vector3) -> void:
