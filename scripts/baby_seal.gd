@@ -90,11 +90,15 @@ func _process(delta: float) -> void:
 
 	if _scared:
 		_dive_t += delta
-		global_position.y -= 4.2 * delta
+		var hop_y := (12.0 * (0.14 - _dive_t)) if _dive_t < 0.14 else -4.8
+		global_position.y += hop_y * delta
 		global_position.z += 2.6 * delta
 		if _visual != null:
-			_visual.rotation.x = lerpf(_visual.rotation.x, 1.15, clampf(delta * 8.0, 0.0, 1.0))
+			_visual.rotation.x = lerpf(_visual.rotation.x, 1.15 if _dive_t > 0.12 else -0.45, clampf(delta * 10.0, 0.0, 1.0))
+			_visual.rotation.z = sin(_dive_t * 42.0) * 0.28 * maxf(0.0, 1.0 - _dive_t * 1.4)
 			var s := maxf(0.05, 1.0 - _dive_t * 1.35)
+			if _dive_t < 0.12:
+				s *= 1.0 + sin((_dive_t / 0.12) * PI) * 0.24
 			_visual.scale = Vector3(s, s, s)
 		if _dive_t >= 0.72:
 			queue_free()

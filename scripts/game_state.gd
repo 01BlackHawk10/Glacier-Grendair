@@ -36,6 +36,8 @@ signal story_progress_changed()
 signal story_objective_changed(chapter_title: String, stage_title: String, objective_text: String, progress_text: String, accent: Color)
 signal story_banter_requested(speaker_id: String, text: String, priority: int, vo_key: String)
 signal fish_ammo_changed(in_mag: int, mag_size: int, reserve: int, reloading: bool, reload_progress: float)
+signal reload_started()
+signal reload_completed(perfect: bool)
 
 enum Phase { TITLE, PLAYING, GAME_OVER, CUTSCENE }
 enum WorldId { ANTARCTIC, VOLCANIC, NEON_ABYSS }
@@ -47,7 +49,9 @@ const LEGACY_SCORE_KEY := "high_score"
 const BLITZ_DURATION := 90.0
 const FEVER_DURATION := 7.5
 const FISH_MAG_SIZE := 6
-const FISH_RELOAD_TIME := 1.35
+const FISH_RELOAD_TIME := 0.68
+const RELOAD_SWEET_MIN := 0.44
+const RELOAD_SWEET_MAX := 0.72
 const FISH_INITIAL_RESERVE := 20
 const FISH_RESERVE_MAX := 60
 
@@ -417,6 +421,7 @@ var _ultimate_ready_announced: bool = false
 var fish_in_mag: int = FISH_MAG_SIZE
 var fish_reserve: int = FISH_INITIAL_RESERVE
 var fish_reloading: bool = false
+var reload_active_attempted: bool = false
 var _fish_reload_timer: float = 0.0
 var _fish_auto_reload_delay: float = 0.0
 
@@ -877,14 +882,7 @@ func _process(delta: float) -> void:
 	if fish_reloading:
 		_fish_reload_timer -= delta
 		if _fish_reload_timer <= 0.0:
-			_fish_reload_timer = 0.0
-			fish_reloading = false
-			var need := FISH_MAG_SIZE - fish_in_mag
-			var take := mini(need, fish_reserve)
-			fish_in_mag += take
-			fish_reserve -= take
-			AudioManager.play_sfx("click", -2.5, 1.15, 1.25)
-			emit_fish_ammo()
+			_finish_fish_reload(false)
 		elif emit_ui:
 			emit_fish_ammo()
 	elif _fish_auto_reload_delay > 0.0:
@@ -1085,22 +1083,61 @@ func consume_fish() -> bool:
 		return false
 	fish_in_mag = maxi(0, fish_in_mag - 1)
 	if fish_in_mag <= 0 and fish_reserve > 0:
-		_fish_auto_reload_delay = 0.25
+		_fish_auto_reload_delay = 0.10
 	emit_fish_ammo()
 	return true
 
 
+func _finish_fish_reload(perfect: bool) -> void:
+	_fish_reload_timer = 0.0
+	fish_reloading = false
+	reload_active_attempted = false
+	var need := FISH_MAG_SIZE - fish_in_mag
+	var take := mini(need, fish_reserve)
+	fish_in_mag += take
+	fish_reserve -= take
+	if perfect:
+		fish_reserve = mini(FISH_RESERVE_MAX, fish_reserve + 2)
+		add_fever(8.0)
+		AudioManager.play_sfx("coin", -1.5, 1.24, 1.36)
+		screen_flash_requested.emit(Color(1.0, 0.90, 0.25), 0.22)
+	else:
+		AudioManager.play_sfx("click", -2.5, 1.15, 1.25)
+	reload_completed.emit(perfect)
+	emit_fish_ammo()
+
+
+func attempt_active_reload() -> bool:
+	if phase != Phase.PLAYING or not fish_reloading or reload_active_attempted:
+		return false
+	var prog := clampf(1.0 - (_fish_reload_timer / FISH_RELOAD_TIME), 0.0, 1.0)
+	reload_active_attempted = true
+	if prog >= RELOAD_SWEET_MIN and prog <= RELOAD_SWEET_MAX:
+		_finish_fish_reload(true)
+		return true
+	_fish_reload_timer += 0.12
+	AudioManager.play_sfx("click", -3.0, 0.50, 0.58)
+	emit_fish_ammo()
+	return false
+
+
 func start_fish_reload(manual: bool = true) -> bool:
-	if phase != Phase.PLAYING or fish_reloading:
+	if phase != Phase.PLAYING:
+		return false
+	if fish_reloading:
+		if manual:
+			return attempt_active_reload()
 		return false
 	if fish_in_mag >= FISH_MAG_SIZE or fish_reserve <= 0:
 		if manual and fish_reserve <= 0 and fish_in_mag <= 0:
 			AudioManager.play_sfx("click", -4.0, 0.55, 0.62)
 		return false
 	fish_reloading = true
+	reload_active_attempted = false
 	_fish_reload_timer = FISH_RELOAD_TIME
 	_fish_auto_reload_delay = 0.0
-	AudioManager.play_sfx("click", -3.0, 0.78, 0.86)
+	AudioManager.play_sfx("click", -3.0, 0.86, 0.96)
+	reload_started.emit()
 	emit_fish_ammo()
 	return true
 
@@ -1111,7 +1148,7 @@ func add_fish_ammo(amount: int, show_popup: bool = false, world_pos: Vector3 = V
 	var prev_total := fish_in_mag + fish_reserve
 	fish_reserve = mini(FISH_RESERVE_MAX, fish_reserve + amount)
 	if fish_in_mag <= 0 and not fish_reloading and fish_reserve > 0:
-		_fish_auto_reload_delay = 0.15
+		_fish_auto_reload_delay = 0.08
 	emit_fish_ammo()
 	if show_popup and (fish_in_mag + fish_reserve) > prev_total:
 		popup_requested.emit(world_pos + Vector3(0.0, 2.8, 0.0), "+%d FISH" % amount, Color(1.0, 0.88, 0.34), false)
@@ -1283,6 +1320,7 @@ func start_new_run() -> void:
 	else:
 		fish_reserve = FISH_INITIAL_RESERVE
 	fish_reloading = false
+	reload_active_attempted = false
 	_fish_reload_timer = 0.0
 	_fish_auto_reload_delay = 0.0
 	AudioManager.set_fever_music(false)
@@ -1448,6 +1486,10 @@ func register_kill(base_points: int, world_pos: Vector3, is_chain: bool = false,
 
 	if combo >= 3 and combo % 3 == 0:
 		combo_celebrate_requested.emit(combo)
+
+	if combo > prev_combo and (combo == 5 or combo == 10 or combo == 15 or combo == 20):
+		add_fish_ammo(3, false)
+		popup_requested.emit(world_pos + Vector3(0.0, 2.9, 0.0), "STREAK REFILL! +3 FISH", Color(1.0, 0.90, 0.26), true)
 
 	if (combo >= 5 and prev_combo < 5) or (combo >= 8 and prev_combo < 8):
 		trigger_announcer("unstoppable", "UNSTOPPABLE! x%d COMBO!" % combo, Color(1.0, 0.42, 0.92), 2)

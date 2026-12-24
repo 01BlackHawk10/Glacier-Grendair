@@ -23,8 +23,16 @@ func _process(delta: float) -> void:
 	_age += delta
 	global_position.y = 0.08 + sin(_age * 2.8 + _bob_phase) * 0.22
 	if _visual != null:
-		_visual.rotation.y += delta * 0.9
-		_visual.rotation.z = sin(_age * 2.1 + _bob_phase) * 0.14
+		if _triggered:
+			_visual.rotation.y += delta * 14.0
+			_visual.position.x = sin(_age * 68.0) * 0.14
+			var swell := 1.25 + sin(_age * 45.0) * 0.22
+			_visual.scale = Vector3(swell, swell * 0.85, swell)
+		else:
+			_visual.rotation.y += delta * 0.9
+			_visual.rotation.z = sin(_age * 2.1 + _bob_phase) * 0.14
+			var warn := 1.0 + sin(_age * 4.8 + _bob_phase) * 0.05
+			_visual.scale = Vector3(warn, warn, warn)
 
 
 func trigger_chain_detonation() -> void:
@@ -33,7 +41,7 @@ func trigger_chain_detonation() -> void:
 	_triggered = true
 	remove_from_group("ice_mines")
 	if _visual != null:
-		_visual.scale = Vector3(1.45, 1.45, 1.45)
+		_visual.scale = Vector3(1.52, 1.18, 1.52)
 	await get_tree().create_timer(0.09).timeout
 	if not is_inside_tree():
 		return

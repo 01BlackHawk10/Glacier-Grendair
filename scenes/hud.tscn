@@ -597,6 +597,18 @@ mouse_filter = 2
 value = 100.0
 show_percentage = false
 
+[node name="SweetSpot" type="ColorRect" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox/ReloadBar"]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.44
+anchor_right = 0.72
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.9, 0.22, 0.95)
+
 [node name="ReloadButton" type="Button" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox"]
 layout_mode = 2
 size_flags_vertical = 4

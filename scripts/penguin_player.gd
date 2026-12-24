@@ -2,6 +2,8 @@ extends Node3D
 
 signal grenade_thrown(start_pos: Vector3, velocity: Vector3, target_pos: Vector3, is_mega: bool, is_cluster: bool, is_freeze: bool)
 
+const HELD_FISH_SCENE: PackedScene = preload("res://assets/models/fish_grenade.glb")
+
 @export var move_speed: float = 14.5
 @export var ledge_limit_x: float = 9.6
 @export var throw_cooldown: float = 0.46
@@ -12,14 +14,23 @@ var touch_strafe_dir: float = 0.0
 
 var _cooldown_timer: float = 0.0
 var _throw_anim_t: float = 0.0
+var _throw_power_mult: float = 1.0
 var _waddle_t: float = 0.0
 var _celebrate_t: float = 0.0
 var _flinch_t: float = 0.0
+var _reload_done_t: float = 0.0
+var _reload_perfect: bool = false
+var _empty_t: float = 0.0
+var _held_fish_pop_t: float = 0.0
+var _held_fish_base_pos: Vector3 = Vector3(0.62, 1.28, -0.38)
 var _idle_t: float = 0.0
 var _visual_root: Node3D
 var _penguin_model: Node3D
+var _held_fish: Node3D
+var _held_fish_mat_key: String = ""
 var _hand_marker: Marker3D
 var _skin_accessories: Node3D
+var _aim_pitch_smooth: float = 0.0
 
 
 func _ready() -> void:
@@ -31,11 +42,33 @@ func _ready() -> void:
 		_skin_accessories = Node3D.new()
 		_skin_accessories.name = "SkinAccessories"
 		_visual_root.add_child(_skin_accessories)
+		_held_fish = HELD_FISH_SCENE.instantiate() as Node3D
+		if _held_fish != null:
+			_held_fish.name = "HeldFish"
+			_held_fish.position = _held_fish_base_pos
+			_held_fish.scale = Vector3(0.85, 0.85, 0.85)
+			TexCache.disable_shadows_recursive(_held_fish)
+			_visual_root.add_child(_held_fish)
 	_hand_marker = get_node_or_null("HandMarker")
 	GameState.ledge_damaged_visual.connect(play_flinch)
 	GameState.combo_celebrate_requested.connect(_on_combo_celebrate)
 	GameState.skin_changed.connect(apply_skin)
+	GameState.reload_started.connect(_on_reload_started)
+	GameState.reload_completed.connect(_on_reload_completed)
 	apply_skin(GameState.selected_skin)
+
+
+func _on_reload_started() -> void:
+	_held_fish_pop_t = 0.0
+
+
+func _on_reload_completed(perfect: bool) -> void:
+	_reload_done_t = 1.0
+	_reload_perfect = perfect
+	_held_fish_pop_t = 1.0
+	if perfect:
+		GameState.popup_requested.emit(global_position + Vector3(0.0, 3.0, 0.0), "PERFECT RELOAD! +2 FISH", Color(1.0, 0.92, 0.24), true)
+		play_celebration()
 
 
 func _on_combo_celebrate(_combo: int) -> void:
@@ -61,6 +94,39 @@ func _set_model_material_recursive(node: Node, mat: Material) -> void:
 			mi.material_override = mat
 	for c in node.get_children():
 		_set_model_material_recursive(c, mat)
+
+
+func _update_held_fish_material(key: String) -> void:
+	if _held_fish == null or _held_fish_mat_key == key:
+		return
+	_held_fish_mat_key = key
+	match key:
+		"mega":
+			_set_model_material_recursive(_held_fish, TexCache.get_textured_material(
+				"grenade_mega", TexCache.TEX_METAL_HAZARD,
+				Color(1.0, 0.25, 0.08), 0.32, 0.28, Vector3(0.9, 0.9, 0.9),
+				Color(1.0, 0.42, 0.08), 1.4
+			))
+		"freeze":
+			_set_model_material_recursive(_held_fish, TexCache.get_textured_material(
+				"grenade_freeze", TexCache.TEX_ICE_SNOW,
+				Color(0.55, 0.96, 1.0), 0.16, 0.15, Vector3(1.2, 1.2, 1.2),
+				Color(0.20, 0.88, 1.0), 1.35
+			))
+		"cluster":
+			_set_model_material_recursive(_held_fish, TexCache.get_textured_material(
+				"grenade_cluster", TexCache.TEX_METAL_HAZARD,
+				Color(0.88, 0.20, 1.0), 0.32, 0.22, Vector3(1.1, 1.1, 1.1),
+				Color(0.95, 0.30, 1.0), 1.2
+			))
+		"sweet":
+			_set_model_material_recursive(_held_fish, TexCache.get_textured_material(
+				"grenade_sweet", TexCache.TEX_METAL_HAZARD,
+				Color(1.0, 0.92, 0.28), 0.20, 0.45, Vector3(1.0, 1.0, 1.0),
+				Color(1.0, 0.88, 0.20), 1.55
+			))
+		_:
+			_set_model_material_recursive(_held_fish, null)
 
 
 func _make_acc_mat(cache_key: String, tex: Texture2D, albedo: Color, emission: Color = Color.BLACK, emission_str: float = 0.0, metallic: float = 0.1, roughness: float = 0.35) -> StandardMaterial3D:
@@ -227,28 +293,91 @@ func _process(delta: float) -> void:
 	var waddle_roll := sin(_waddle_t) * 0.22 if is_moving else sin(_idle_t * 2.4) * 0.03
 	var waddle_hop := absf(sin(_waddle_t)) * 0.22 if is_moving else 0.0
 
-	var pitch := 0.0
+	var target_aim_pitch := clampf((-aim_target.z - 16.0) / 48.0, -0.06, 0.14)
+	_aim_pitch_smooth = lerpf(_aim_pitch_smooth, target_aim_pitch, clampf(delta * 8.0, 0.0, 1.0))
+
+	var pitch := -_aim_pitch_smooth if GameState.phase == GameState.Phase.PLAYING else 0.0
 	var extra_yaw := 0.0
+	var extra_roll := 0.0
 	var extra_y := 0.0
 	var extra_x := 0.0
+	var extra_z := 0.0
 	var sy := 1.0 + sin(_idle_t * 3.0) * 0.025
 	var sxz := 1.0 - sin(_idle_t * 3.0) * 0.012
 
 	if _throw_anim_t > 0.0:
-		_throw_anim_t = maxf(0.0, _throw_anim_t - delta * 5.6)
+		_throw_anim_t = maxf(0.0, _throw_anim_t - delta * 5.8)
 		var p := 1.0 - _throw_anim_t
-		if p < 0.22:
-			var w := p / 0.22
-			pitch = w * 0.34
-			sy = 1.0 - w * 0.16
-			sxz = 1.0 + w * 0.12
+		if p < 0.20:
+			var w := p / 0.20
+			pitch += w * 0.42 * _throw_power_mult
+			extra_yaw -= w * 0.32 * _throw_power_mult
+			extra_z += w * 0.16
+			sy = 1.0 - w * 0.20
+			sxz = 1.0 + w * 0.14
 		else:
-			var f := (p - 0.22) / 0.78
+			var f := (p - 0.20) / 0.80
 			var swing := sin(f * PI)
-			pitch = -swing * 0.52
-			sy = 1.0 + swing * 0.22
-			sxz = 1.0 - swing * 0.11
-			extra_yaw += swing * 0.24
+			pitch -= swing * 0.62 * _throw_power_mult
+			sy = 1.0 + swing * 0.26
+			sxz = 1.0 - swing * 0.13
+			extra_yaw += swing * 0.34
+			extra_z -= swing * 0.34 * _throw_power_mult
+
+	if GameState.fish_reloading:
+		var rp := 1.0 - clampf(GameState._fish_reload_timer / GameState.FISH_RELOAD_TIME, 0.0, 1.0)
+		var dip := sin(rp * PI)
+		extra_y -= dip * 0.28
+		pitch += dip * 0.36
+		var rummage := sin(rp * TAU * 3.0) * 0.22 * (1.0 - rp * 0.35)
+		extra_yaw += rummage
+		extra_roll += rummage * 0.85
+		sy *= 1.0 - dip * 0.12
+		sxz *= 1.0 + dip * 0.08
+		if _held_fish != null:
+			_held_fish.visible = true
+			var can_sweet := (not GameState.reload_active_attempted) and rp >= GameState.RELOAD_SWEET_MIN and rp <= GameState.RELOAD_SWEET_MAX
+			_update_held_fish_material("sweet" if can_sweet else "normal")
+			var arc_y := _held_fish_base_pos.y + sin(rp * PI) * 1.45
+			var arc_x := _held_fish_base_pos.x * (1.0 - rp * 0.55) + sin(rp * TAU * 2.0) * 0.14
+			_held_fish.position = Vector3(arc_x, arc_y, _held_fish_base_pos.z)
+			_held_fish.rotation.x += delta * 18.0
+			_held_fish.rotation.z = sin(rp * PI) * 0.45
+			var fs := (0.96 if can_sweet else 0.82) + sin(rp * PI) * 0.22
+			_held_fish.scale = Vector3(fs, fs, fs)
+	elif _held_fish != null:
+		var has_fish := GameState.fish_in_mag > 0 or GameState.phase != GameState.Phase.PLAYING
+		_held_fish.visible = has_fish
+		if has_fish:
+			if _held_fish_pop_t > 0.0:
+				_held_fish_pop_t = maxf(0.0, _held_fish_pop_t - delta * 4.5)
+			var is_mega_ready := GameState.mega_bomb_charges > 0
+			var is_freeze_ready := (not is_mega_ready) and GameState.freeze_grenade_charges > 0
+			var is_cluster_ready := (not is_mega_ready) and (not is_freeze_ready) and GameState.is_cluster_fish_active()
+			var mat_key := "mega" if is_mega_ready else ("freeze" if is_freeze_ready else ("cluster" if is_cluster_ready else "normal"))
+			_update_held_fish_material(mat_key)
+			var base_fs := 1.18 if is_mega_ready else (0.98 if is_freeze_ready else (0.95 if is_cluster_ready else 0.85))
+			var pop_s := sin(_held_fish_pop_t * PI) * 0.36
+			var fs := base_fs + pop_s + (sin(_idle_t * 9.0) * 0.06 if (is_mega_ready or is_freeze_ready or is_cluster_ready) else 0.0)
+			_held_fish.position = _held_fish_base_pos + Vector3(0.0, sin(_idle_t * 3.8) * 0.05, 0.0)
+			_held_fish.rotation.x = lerpf(_held_fish.rotation.x, 0.18 + sin(_idle_t * 3.0) * 0.08, clampf(delta * 12.0, 0.0, 1.0))
+			_held_fish.rotation.z = lerpf(_held_fish.rotation.z, -0.20, clampf(delta * 12.0, 0.0, 1.0))
+			_held_fish.scale = Vector3(fs, fs, fs)
+
+	if _reload_done_t > 0.0:
+		_reload_done_t = maxf(0.0, _reload_done_t - delta * 4.2)
+		var dp := 1.0 - _reload_done_t
+		var hop := sin(dp * PI)
+		var boost := 1.55 if _reload_perfect else 1.0
+		extra_y += hop * 0.38 * boost
+		sy *= 1.0 + hop * 0.16 * boost
+		sxz *= 1.0 - hop * 0.09 * boost
+
+	if _empty_t > 0.0:
+		_empty_t = maxf(0.0, _empty_t - delta * 3.6)
+		extra_yaw += sin(_empty_t * 50.0) * 0.28 * _empty_t
+		sy *= 1.0 - 0.10 * _empty_t
+		sxz *= 1.0 + 0.08 * _empty_t
 
 	if _celebrate_t > 0.0:
 		_celebrate_t = maxf(0.0, _celebrate_t - delta * 1.9)
@@ -265,9 +394,9 @@ func _process(delta: float) -> void:
 		sxz *= 1.0 + 0.15 * _flinch_t
 
 	_visual_root.rotation.y = lerpf(_visual_root.rotation.y, desired_yaw, clampf(delta * 14.0, 0.0, 1.0)) + extra_yaw
-	_visual_root.rotation.z = lerpf(_visual_root.rotation.z, waddle_roll - move_axis * 0.10, clampf(delta * 16.0, 0.0, 1.0))
+	_visual_root.rotation.z = lerpf(_visual_root.rotation.z, waddle_roll - move_axis * 0.10, clampf(delta * 16.0, 0.0, 1.0)) + extra_roll
 	_visual_root.rotation.x = pitch
-	_visual_root.position = Vector3(extra_x, waddle_hop + extra_y, 0.0)
+	_visual_root.position = Vector3(extra_x, waddle_hop + extra_y, extra_z)
 	_visual_root.scale = Vector3(sxz, sy, sxz)
 
 
@@ -315,6 +444,8 @@ func try_throw(target: Vector3) -> bool:
 	if GameState.phase != GameState.Phase.PLAYING or _cooldown_timer > 0.0:
 		return false
 	if not GameState.consume_fish():
+		if not GameState.fish_reloading:
+			_empty_t = 1.0
 		var now_ms := float(Time.get_ticks_msec()) * 0.001
 		if now_ms >= _empty_sfx_cd:
 			_empty_sfx_cd = now_ms + 0.32
@@ -325,6 +456,7 @@ func try_throw(target: Vector3) -> bool:
 	aim_target = target
 	_cooldown_timer = GameState.get_throw_cooldown()
 	_throw_anim_t = 1.0
+	_held_fish_pop_t = 0.85
 	_throw_counter += 1
 
 	var is_mega := GameState.consume_mega_bomb()
@@ -338,6 +470,7 @@ func try_throw(target: Vector3) -> bool:
 	var is_multi := GameState.is_multi_throw_active()
 	var is_triple := GameState.is_triple_fish_active()
 	var is_cluster := GameState.is_cluster_fish_active()
+	_throw_power_mult = 1.28 if is_mega else (1.12 if (is_freeze or is_multi) else 1.0)
 
 	if is_mega:
 		AudioManager.play_sfx("throw", -1.5, 0.72, 0.84)

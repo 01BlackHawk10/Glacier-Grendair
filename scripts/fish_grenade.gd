@@ -15,6 +15,9 @@ var _bounced: bool = false
 var _exploded: bool = false
 var _direct_hit_orca: bool = false
 var _is_airshot: bool = false
+var _base_scale: Vector3 = Vector3.ONE
+var _flight_t: float = 0.0
+var _bounce_pop_t: float = 0.0
 var _mesh_pivot: Node3D
 
 
@@ -36,8 +39,10 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 	var radius_mult := GameState.get_blast_radius_mult()
 	if is_mini_cluster:
 		blast_radius = 3.0 * radius_mult
+		spin_speed = 16.5
+		_base_scale = Vector3(0.68, 0.68, 0.68)
 		if _mesh_pivot != null:
-			_mesh_pivot.scale = Vector3(0.68, 0.68, 0.68)
+			_mesh_pivot.scale = _base_scale
 			TexCache.disable_shadows_recursive(_mesh_pivot)
 			var mat := TexCache.get_textured_material(
 				"grenade_mini", TexCache.TEX_METAL_HAZARD,
@@ -47,8 +52,10 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_mega_bomb:
 		blast_radius = 7.8 * radius_mult
+		spin_speed = 15.0
+		_base_scale = Vector3(1.85, 1.85, 1.85)
 		if _mesh_pivot != null:
-			_mesh_pivot.scale = Vector3(1.85, 1.85, 1.85)
+			_mesh_pivot.scale = _base_scale
 			var mat := TexCache.get_textured_material(
 				"grenade_mega", TexCache.TEX_METAL_HAZARD,
 				Color(1.0, 0.25, 0.08), 0.32, 0.28, Vector3(0.9, 0.9, 0.9),
@@ -57,8 +64,10 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_freeze_grenade:
 		blast_radius = 5.4 * radius_mult
+		spin_speed = 13.5
+		_base_scale = Vector3(1.32, 1.32, 1.32)
 		if _mesh_pivot != null:
-			_mesh_pivot.scale = Vector3(1.32, 1.32, 1.32)
+			_mesh_pivot.scale = _base_scale
 			var mat := TexCache.get_textured_material(
 				"grenade_freeze", TexCache.TEX_ICE_SNOW,
 				Color(0.55, 0.96, 1.0), 0.16, 0.15, Vector3(1.2, 1.2, 1.2),
@@ -67,8 +76,10 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_cluster_fish:
 		blast_radius = 4.3 * radius_mult
+		spin_speed = 15.0
+		_base_scale = Vector3(1.25, 1.25, 1.25)
 		if _mesh_pivot != null:
-			_mesh_pivot.scale = Vector3(1.25, 1.25, 1.25)
+			_mesh_pivot.scale = _base_scale
 			var mat := TexCache.get_textured_material(
 				"grenade_cluster", TexCache.TEX_METAL_HAZARD,
 				Color(0.88, 0.20, 1.0), 0.32, 0.22, Vector3(1.1, 1.1, 1.1),
@@ -77,6 +88,8 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	else:
 		blast_radius = 4.3 * radius_mult
+		spin_speed = 12.5
+		_base_scale = Vector3.ONE
 
 
 func _apply_mat_recursive(node: Node, mat: Material) -> void:
@@ -96,6 +109,7 @@ func _physics_process(delta: float) -> void:
 	if _exploded or GameState.phase != GameState.Phase.PLAYING:
 		return
 
+	_flight_t += delta
 	velocity.y -= gravity_strength * delta
 	global_position += velocity * delta
 
@@ -105,6 +119,18 @@ func _physics_process(delta: float) -> void:
 			if not target_pt.is_equal_approx(global_position):
 				_mesh_pivot.look_at(target_pt, Vector3.UP)
 		_mesh_pivot.rotate_object_local(Vector3.FORWARD, spin_speed * delta)
+		var speed_stretch := clampf(velocity.length() / 55.0, 0.0, 0.24)
+		var pulse := 1.0
+		if is_mega_bomb or is_freeze_grenade or is_cluster_fish:
+			pulse += sin(_flight_t * 20.0) * 0.08
+		if _bounce_pop_t > 0.0:
+			_bounce_pop_t = maxf(0.0, _bounce_pop_t - delta * 4.5)
+			var b := sin(_bounce_pop_t * PI)
+			pulse *= 1.0 + b * 0.30
+			speed_stretch += b * 0.14
+		var xz_s := pulse * (1.0 - speed_stretch * 0.45)
+		var z_s := pulse * (1.0 + speed_stretch)
+		_mesh_pivot.scale = Vector3(_base_scale.x * xz_s, _base_scale.y * xz_s, _base_scale.z * z_s)
 
 	# Direct air/surface collision check against orcas, boss shards, mines, crates, and world features
 	var gpos := global_position
@@ -143,6 +169,7 @@ func _physics_process(delta: float) -> void:
 				var fdz: float = feat.global_position.z - gpos.z
 				if fdx * fdx + fdz * fdz < 6.76:
 					_bounced = true
+					_bounce_pop_t = 1.0
 					velocity.y = absf(velocity.y) * 0.58 + 5.0
 					velocity.x += randf_range(-2.2, 2.2)
 					global_position.y = 1.4

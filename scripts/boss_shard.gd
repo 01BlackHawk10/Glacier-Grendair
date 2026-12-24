@@ -81,7 +81,10 @@ func _physics_process(delta: float) -> void:
 	global_position += velocity * delta * slow
 	global_position.y = 0.3 + sin(_age * 8.0) * 0.28
 	if _crystal != null:
-		_crystal.rotation.z += delta * 7.5
+		var near_boost := 1.0 + clampf((global_position.z + 20.0) / 18.0, 0.0, 0.8)
+		_crystal.rotation.z += delta * 7.5 * near_boost
+		var pop := 1.0 + sin(clampf(_age / 0.24, 0.0, 1.0) * PI) * 0.26 if _age < 0.24 else 1.0
+		_crystal.scale = Vector3(pop, pop, pop)
 	if _ring != null:
 		var pulse := 1.0 + sin(_age * 10.0) * 0.14
 		_ring.scale = Vector3(pulse, 0.5, pulse)

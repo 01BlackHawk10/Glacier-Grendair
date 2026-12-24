@@ -11,11 +11,14 @@ var _shop_return_target: String = "title"
 @onready var screen_flash: ColorRect = $ScreenFlash
 @onready var root_margin: MarginContainer = $RootMargin
 @onready var hud_bar: HBoxContainer = $RootMargin/MainVBox/TopBar
+@onready var score_panel: PanelContainer = $RootMargin/MainVBox/TopBar/ScorePanel
 @onready var score_label: Label = $RootMargin/MainVBox/TopBar/ScorePanel/ScoreHBox/ScoreValue
 @onready var best_label: Label = $RootMargin/MainVBox/TopBar/ScorePanel/ScoreHBox/BestValue
+@onready var pearl_panel: PanelContainer = $RootMargin/MainVBox/TopBar/PearlPanel
 @onready var pearl_label: Label = $RootMargin/MainVBox/TopBar/PearlPanel/PearlHBox/PearlValue
 @onready var wave_label: Label = $RootMargin/MainVBox/TopBar/WavePanel/WaveHBox/WaveValue
 @onready var seals_label: Label = $RootMargin/MainVBox/TopBar/SealsPanel/SealsHBox/SealsValue
+@onready var health_panel: PanelContainer = $RootMargin/MainVBox/TopBar/HealthPanel
 @onready var hp_bar: ProgressBar = $RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow/HpBar
 @onready var hp_value_label: Label = $RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow/HpValue
 @onready var mute_btn: Button = $RootMargin/MainVBox/TopBar/MuteButton
@@ -70,6 +73,7 @@ var _shop_return_target: String = "title"
 @onready var ammo_panel: PanelContainer = $RootMargin/MainVBox/BottomHudRow/AmmoPanel
 @onready var ammo_label: Label = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox/AmmoLabel
 @onready var reload_bar: ProgressBar = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox/ReloadBar
+@onready var reload_sweet_spot: ColorRect = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox/ReloadBar/SweetSpot
 @onready var reload_btn: Button = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/ReloadButton
 @onready var orbital_btn: Button = $RootMargin/MainVBox/BottomHudRow/OrbitalButton
 @onready var touch_controls: HBoxContainer = $RootMargin/MainVBox/TouchControls
@@ -169,7 +173,18 @@ var _announcer_duration: float = 1.45
 var _fever_pulse_t: float = 0.0
 var _fever_ui_accum: float = 0.0
 var _orbital_pulse_t: float = 0.0
+var _low_ammo_pulse_t: float = 0.0
 var _last_orbital_ready: int = -1
+var _last_score: int = 0
+var _last_pearls: int = -1
+var _last_combo: int = 0
+var _last_hp: int = 100
+var _last_mag: int = -1
+var _score_pop: float = 1.0
+var _pearl_pop: float = 1.0
+var _combo_pop: float = 1.0
+var _hp_pop: float = 1.0
+var _ammo_pop: float = 1.0
 var _fever_fill_sb: StyleBoxFlat
 var _fever_panel_sb: StyleBoxFlat
 var _boss_fill_sb: StyleBoxFlat
@@ -261,9 +276,9 @@ func _ready() -> void:
 
 	touch_controls.visible = false
 	if _is_touch:
-		controls_hint.text = "Tap ocean to lob fish (no hold!) • Tap RELOAD when low • Tap ORBITAL STRIKE!"
+		controls_hint.text = "Tap ocean to lob • Tap RELOAD (hit Gold Bar!) • Tap ORBITAL STRIKE!"
 	else:
-		controls_hint.text = "Click to Lob (No Hold!) • R / Right-Click: Reload • A/D: Strafe • E / Space: Orbital Strike"
+		controls_hint.text = "Click to Lob • R / Right-Click: Fast Reload (Hit Gold Bar!) • A/D: Strafe • E: Orbital"
 
 	# Connect GameState signals
 	GameState.score_changed.connect(_on_score_changed)
@@ -296,6 +311,7 @@ func _ready() -> void:
 	GameState.story_objective_changed.connect(_on_story_objective_changed)
 	GameState.story_banter_requested.connect(_on_story_banter)
 	GameState.fish_ammo_changed.connect(_on_fish_ammo_changed)
+	GameState.reload_completed.connect(_on_reload_completed)
 
 	# Initial UI state
 	_reset_gameplay_hud()
@@ -1500,11 +1516,17 @@ func _on_game_over() -> void:
 func _on_score_changed(sc: int, best: int) -> void:
 	score_label.text = str(sc)
 	best_label.text = "BEST %d" % best
+	if sc > _last_score:
+		_score_pop = maxf(_score_pop, 1.24)
+	_last_score = sc
 
 
 func _on_pearls_changed(total_pearls: int, _run_pearls: int) -> void:
 	pearl_label.text = str(total_pearls)
 	title_shop_btn.text = "SHOP (%d)" % total_pearls
+	if _last_pearls >= 0 and total_pearls > _last_pearls:
+		_pearl_pop = maxf(_pearl_pop, 1.22)
+	_last_pearls = total_pearls
 	if shop_overlay.visible:
 		_refresh_shop_cards()
 	if skins_overlay.visible:
@@ -1514,10 +1536,14 @@ func _on_pearls_changed(total_pearls: int, _run_pearls: int) -> void:
 func _on_combo_changed(combo: int, ratio: float) -> void:
 	if GameState.phase != GameState.Phase.PLAYING or combo <= 1 or ratio <= 0.0:
 		combo_box.visible = false
+		_last_combo = 0
 		return
 	combo_box.visible = true
 	combo_label.text = "COMBO x%d!" % combo
 	combo_bar.value = ratio * 100.0
+	if combo > _last_combo:
+		_combo_pop = maxf(_combo_pop, minf(1.42, 1.18 + float(combo) * 0.02))
+	_last_combo = combo
 
 
 func _on_wave_changed(w: int, remaining: int, _total: int) -> void:
@@ -1557,6 +1583,9 @@ func _on_hp_changed(hp: int, max_hp: int) -> void:
 	hp_bar.max_value = max_hp
 	hp_bar.value = hp
 	hp_value_label.text = "%d%%" % int(round(float(hp) * 100.0 / float(maxi(max_hp, 1))))
+	if hp < _last_hp:
+		_hp_pop = maxf(_hp_pop, 1.20)
+	_last_hp = hp
 	var fill_sb: Variant = hp_bar.get_theme_stylebox("fill")
 	if fill_sb is StyleBoxFlat:
 		var pct := float(hp) / float(maxi(max_hp, 1))
@@ -1604,18 +1633,42 @@ func _on_fever_updated(meter: float, active: bool, time_left: float, _max_time: 
 			_fever_panel_sb.border_color = Color(1.0, 0.68, 0.16, 0.90)
 
 
+func _on_reload_completed(perfect: bool) -> void:
+	_ammo_pop = maxf(_ammo_pop, 1.38 if perfect else 1.18)
+
+
 func _on_fish_ammo_changed(in_mag: int, mag_size: int, reserve: int, reloading: bool, reload_progress: float) -> void:
 	ammo_panel.visible = GameState.phase == GameState.Phase.PLAYING
 	if reloading:
-		ammo_label.text = "RELOADING...  (+%d)" % reserve
-		ammo_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24))
+		var can_try_active := not GameState.reload_active_attempted
+		var in_sweet := can_try_active and reload_progress >= GameState.RELOAD_SWEET_MIN and reload_progress <= GameState.RELOAD_SWEET_MAX
+		reload_sweet_spot.visible = can_try_active
+		reload_sweet_spot.color = Color(1.0, 0.99, 0.80, 1.0) if in_sweet else Color(1.0, 0.90, 0.22, 0.95)
+		if in_sweet:
+			ammo_label.text = ("TAP NOW!  (+%d)" if _is_touch else "HIT [R] NOW!  (+%d)") % reserve
+			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.98, 0.40))
+			reload_btn.text = "HIT NOW!" if _is_touch else "HIT [R]!"
+		elif GameState.reload_active_attempted:
+			ammo_label.text = "FUMBLE...  (+%d)" % reserve
+			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.46, 0.30))
+			reload_btn.text = "WAIT..."
+		else:
+			ammo_label.text = "RELOADING...  (+%d)" % reserve
+			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24))
+			reload_btn.text = "RELOAD" if _is_touch else "RELOAD [R]"
 		reload_bar.value = clampf(reload_progress * 100.0, 0.0, 100.0)
 		if _reload_fill_sb != null:
-			_reload_fill_sb.bg_color = Color(1.0, 0.78, 0.16)
-		reload_btn.disabled = true
+			_reload_fill_sb.bg_color = Color(1.0, 0.96, 0.38) if in_sweet else Color(1.0, 0.78, 0.16)
+		reload_btn.disabled = not can_try_active
+		_last_mag = in_mag
 	else:
+		reload_sweet_spot.visible = false
+		reload_btn.text = "RELOAD" if _is_touch else "RELOAD [R]"
 		ammo_label.text = "%d / %d  (+%d)" % [in_mag, mag_size, reserve]
 		reload_bar.value = (float(in_mag) / float(maxi(mag_size, 1))) * 100.0
+		if _last_mag >= 0 and in_mag < _last_mag:
+			_ammo_pop = maxf(_ammo_pop, 1.12)
+		_last_mag = in_mag
 		if in_mag <= 0 and reserve <= 0:
 			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.30, 0.26))
 			if _reload_fill_sb != null:
@@ -1837,6 +1890,56 @@ func _process(delta: float) -> void:
 		orbital_btn.scale = Vector2(sc, sc)
 	elif orbital_btn.scale != Vector2.ONE:
 		orbital_btn.scale = Vector2.ONE
+
+	# Punchy HUD micro-bounces (skipped once settled)
+	if _score_pop > 1.008:
+		_score_pop = lerpf(_score_pop, 1.0, clampf(delta * 14.0, 0.0, 1.0))
+		score_panel.pivot_offset = score_panel.size * 0.5
+		score_panel.scale = Vector2(_score_pop, _score_pop)
+	elif _score_pop != 1.0:
+		_score_pop = 1.0
+		score_panel.scale = Vector2.ONE
+
+	if _pearl_pop > 1.008:
+		_pearl_pop = lerpf(_pearl_pop, 1.0, clampf(delta * 14.0, 0.0, 1.0))
+		pearl_panel.pivot_offset = pearl_panel.size * 0.5
+		pearl_panel.scale = Vector2(_pearl_pop, _pearl_pop)
+	elif _pearl_pop != 1.0:
+		_pearl_pop = 1.0
+		pearl_panel.scale = Vector2.ONE
+
+	if _combo_pop > 1.008:
+		_combo_pop = lerpf(_combo_pop, 1.0, clampf(delta * 14.0, 0.0, 1.0))
+		combo_box.pivot_offset = combo_box.size * 0.5
+		combo_box.scale = Vector2(_combo_pop, _combo_pop)
+	elif _combo_pop != 1.0:
+		_combo_pop = 1.0
+		combo_box.scale = Vector2.ONE
+
+	if _hp_pop > 1.008:
+		_hp_pop = lerpf(_hp_pop, 1.0, clampf(delta * 14.0, 0.0, 1.0))
+		health_panel.pivot_offset = health_panel.size * 0.5
+		health_panel.scale = Vector2(_hp_pop, _hp_pop)
+	elif _hp_pop != 1.0:
+		_hp_pop = 1.0
+		health_panel.scale = Vector2.ONE
+
+	if _ammo_pop > 1.008:
+		_ammo_pop = lerpf(_ammo_pop, 1.0, clampf(delta * 14.0, 0.0, 1.0))
+		ammo_panel.pivot_offset = ammo_panel.size * 0.5
+		ammo_panel.scale = Vector2(_ammo_pop, _ammo_pop)
+	elif _ammo_pop != 1.0:
+		_ammo_pop = 1.0
+		ammo_panel.scale = Vector2.ONE
+
+	# Low-ammo pulse warning
+	if GameState.phase == GameState.Phase.PLAYING and (not GameState.fish_reloading) and GameState.fish_in_mag <= 1 and ammo_panel.visible:
+		_low_ammo_pulse_t += delta * 9.0
+		var lp := 1.0 + sin(_low_ammo_pulse_t) * 0.06
+		ammo_label.pivot_offset = ammo_label.size * 0.5
+		ammo_label.scale = Vector2(lp, lp)
+	elif ammo_label.scale != Vector2.ONE:
+		ammo_label.scale = Vector2.ONE
 
 	# Announcer callout pop-in bounce & fade
 	if _announcer_timer > 0.0:

@@ -129,6 +129,7 @@ func _ready() -> void:
 	GameState.hitstop_requested.connect(_on_hitstop_requested)
 	GameState.world_changed.connect(_on_world_changed)
 	GameState.ultimate_triggered.connect(_on_ultimate_triggered)
+	GameState.reload_completed.connect(_on_reload_completed)
 
 	if hud != null:
 		hud.set_strafe_callback(_on_touch_strafe)
@@ -1903,6 +1904,16 @@ func _on_orca_defeated(orca: Node3D, points: int, pos: Vector3, is_chain: bool, 
 	elif drop_crate:
 		_spawn_powerup_crate(pos)
 
+	if not is_boss and not is_golden:
+		var kill_pitch := minf(1.65, 0.92 + float(GameState.combo) * 0.045)
+		AudioManager.play_sfx("coin", -6.5, kill_pitch, minf(1.75, kill_pitch + 0.06))
+		if pos.z > -11.5:
+			GameState.add_bonus_points(200, pos + Vector3(0.0, 2.9, 0.0), "CLUTCH SAVE! +200", Color(0.32, 1.0, 0.86))
+			GameState.add_fish_ammo(1, false)
+			GameState.add_fever(8.0)
+			GameState.add_ultimate_charge(5.0)
+			_zoom_punch = maxf(_zoom_punch, 2.4)
+
 	if GameState.selected_mode != GameState.GameMode.BLITZ:
 		GameState.set_wave_progress(GameState.wave, _wave_spawn_queue.size() + _active_orcas, _wave_total_orcas)
 		if GameState.selected_mode == GameState.GameMode.STORY:
@@ -1985,3 +1996,11 @@ func _on_hitstop_requested(duration: float, scale: float) -> void:
 	Engine.time_scale = clampf(scale, 0.08, 1.0)
 	_hitstop_active = true
 	_hitstop_end_usec = Time.get_ticks_usec() + int(duration * 1000000.0)
+
+
+func _on_reload_completed(perfect: bool) -> void:
+	if not perfect:
+		return
+	_zoom_punch = maxf(_zoom_punch, 2.0)
+	GameState.trigger_shake(0.32)
+	GameState.trigger_hitstop(0.025, 0.35)

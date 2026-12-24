@@ -7,6 +7,7 @@ var _collected: bool = false
 var _age: float = 0.0
 var _lifetime: float = 16.0
 var _bob_phase: float = 0.0
+var _spawn_pop_t: float = 1.0
 
 var _crate_mesh: MeshInstance3D
 var _orb_mesh: MeshInstance3D
@@ -167,17 +168,26 @@ func _process(delta: float) -> void:
 		return
 
 	global_position.y = 0.12 + sin(_age * 3.1 + _bob_phase) * 0.22
+	if _spawn_pop_t > 0.0:
+		_spawn_pop_t = maxf(0.0, _spawn_pop_t - delta * 3.4)
+		var sp := 1.0 - _spawn_pop_t
+		var elastic := 1.0 + sin(sp * PI) * 0.34 - (1.0 - sp) * 0.72
+		scale = Vector3(elastic, maxf(0.15, elastic), elastic)
+	elif scale != Vector3.ONE:
+		scale = Vector3.ONE
+
+	var expiring := _age > _lifetime - 3.0
 	if _crate_mesh != null:
-		_crate_mesh.rotation.y += delta * 1.4
-		_crate_mesh.rotation.z = sin(_age * 2.4 + _bob_phase) * 0.12
+		_crate_mesh.rotation.y += delta * (2.6 if expiring else 1.4)
+		_crate_mesh.rotation.z = sin(_age * (10.0 if expiring else 2.4) + _bob_phase) * (0.22 if expiring else 0.12)
 	if _orb_mesh != null:
-		_orb_mesh.rotation.y -= delta * 2.8
+		_orb_mesh.rotation.y -= delta * (4.8 if expiring else 2.8)
 		_orb_mesh.position.y = 2.08 + sin(_age * 4.5 + _bob_phase) * 0.24
 	if _ring_mesh != null:
-		var pulse := 1.0 + sin(_age * 5.0) * 0.12
+		var pulse := 1.0 + sin(_age * (10.0 if expiring else 5.0)) * (0.18 if expiring else 0.12)
 		_ring_mesh.scale = Vector3(pulse, 0.5, pulse)
 
-	if _age > _lifetime - 3.0:
+	if expiring:
 		visible = int(_age * 10.0) % 2 == 0
 
 

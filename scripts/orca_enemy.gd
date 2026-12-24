@@ -603,6 +603,9 @@ func _physics_process(delta: float) -> void:
 		if _model_holder != null:
 			_model_holder.rotation += _death_spin * delta
 			var s := maxf(0.05, 1.0 - _death_t * 1.15)
+			if _death_t < 0.12:
+				var pop := 1.0 + sin((_death_t / 0.12) * PI) * 0.28
+				s *= pop
 			_model_holder.scale = Vector3(s, s, s)
 		if _death_t >= 0.72 or global_position.y < -3.0:
 			queue_free()
@@ -644,8 +647,9 @@ func _physics_process(delta: float) -> void:
 	if time_mult <= 0.001:
 		if _hit_flash > 0.0 and _model_holder != null:
 			_hit_flash = maxf(0.0, _hit_flash - delta * 4.5)
-			var s := 1.0 + sin(_hit_flash * PI) * 0.22
-			_model_holder.scale = Vector3(s, s, s)
+			var k := sin(_hit_flash * PI) * 0.28
+			_model_holder.scale = Vector3(1.0 + k, 1.0 - k * 0.65, 1.0 + k)
+			_model_holder.rotation.x = sin(_hit_flash * PI) * 0.22
 		return
 
 	var prev_x := global_position.x
@@ -735,8 +739,9 @@ func _physics_process(delta: float) -> void:
 
 		if _hit_flash > 0.0:
 			_hit_flash = maxf(0.0, _hit_flash - delta * 4.5)
-			var s := 1.0 + sin(_hit_flash * PI) * 0.24
-			_model_holder.scale = Vector3(s, s, s)
+			var k := sin(_hit_flash * PI) * 0.30
+			_model_holder.scale = Vector3(1.0 + k, 1.0 - k * 0.65, 1.0 + k)
+			_model_holder.rotation.x += sin(_hit_flash * PI) * 0.24
 		else:
 			_model_holder.scale = Vector3.ONE
 		if dz < -0.5:
@@ -850,8 +855,9 @@ func _process_mutant_boss(delta: float, time_mult: float) -> void:
 		var base_rage_s := (1.07 + sin(_age * 8.0) * 0.03) if is_rage else 1.0
 		if _hit_flash > 0.0:
 			_hit_flash = maxf(0.0, _hit_flash - delta * 4.5)
-			var s := base_rage_s + sin(_hit_flash * PI) * 0.20
-			_model_holder.scale = Vector3(s, s, s)
+			var k := sin(_hit_flash * PI) * 0.24
+			_model_holder.scale = Vector3(base_rage_s + k, base_rage_s - k * 0.60, base_rage_s + k)
+			_model_holder.rotation.x += sin(_hit_flash * PI) * 0.16
 		else:
 			_model_holder.scale = Vector3(base_rage_s, base_rage_s, base_rage_s)
 
