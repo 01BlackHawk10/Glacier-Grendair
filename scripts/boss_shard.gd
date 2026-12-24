@@ -25,37 +25,50 @@ func launch(start_pos: Vector3, target_pos: Vector3, speed: float = 11.5) -> voi
 	velocity = dir.normalized() * speed
 
 
-func _build_visual() -> void:
-	_crystal = MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.08
-	cone.bottom_radius = 0.72
-	cone.height = 2.6
-	cone.radial_segments = 6
+static var _shared_cone_mesh: CylinderMesh
+static var _shared_ring_mesh: TorusMesh
+
+
+static func _ensure_shared_meshes() -> void:
+	if _shared_cone_mesh != null:
+		return
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.32, 1.0, 0.72)
 	mat.emission_enabled = true
 	mat.emission = Color(0.24, 1.0, 0.56)
 	mat.emission_energy_multiplier = 1.65
 	mat.roughness = 0.2
-	cone.material = mat
-	_crystal.mesh = cone
+	_shared_cone_mesh = CylinderMesh.new()
+	_shared_cone_mesh.top_radius = 0.08
+	_shared_cone_mesh.bottom_radius = 0.72
+	_shared_cone_mesh.height = 2.6
+	_shared_cone_mesh.radial_segments = 6
+	_shared_cone_mesh.material = mat
+
+	var rmat := StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.albedo_color = Color(1.0, 0.26, 0.34, 0.92)
+	_shared_ring_mesh = TorusMesh.new()
+	_shared_ring_mesh.inner_radius = 1.05
+	_shared_ring_mesh.outer_radius = 1.35
+	_shared_ring_mesh.rings = 14
+	_shared_ring_mesh.ring_segments = 6
+	_shared_ring_mesh.material = rmat
+
+
+func _build_visual() -> void:
+	_ensure_shared_meshes()
+	_crystal = MeshInstance3D.new()
+	_crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_crystal.mesh = _shared_cone_mesh
 	_crystal.rotation.x = PI * 0.5
 	_crystal.position.y = 1.05
 	add_child(_crystal)
 
 	_ring = MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 1.05
-	torus.outer_radius = 1.35
-	torus.rings = 16
-	torus.ring_segments = 8
-	var rmat := StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.albedo_color = Color(1.0, 0.26, 0.34, 0.92)
-	torus.material = rmat
-	_ring.mesh = torus
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.mesh = _shared_ring_mesh
 	_ring.position.y = 0.22
 	add_child(_ring)
 

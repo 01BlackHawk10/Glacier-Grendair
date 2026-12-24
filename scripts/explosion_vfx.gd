@@ -7,8 +7,9 @@ static var _shared_ring_mesh: TorusMesh
 static var _shared_geyser_mesh: CylinderMesh
 static var _shared_debris_mesh: BoxMesh
 static var _shared_dome_mesh: SphereMesh
+static var _shared_debris_mat: StandardMaterial3D
 static var _active_lights: int = 0
-const MAX_ACTIVE_LIGHTS := 2
+const MAX_ACTIVE_LIGHTS := 1
 
 var _elapsed: float = 0.0
 var _duration: float = 0.84
@@ -78,10 +79,15 @@ static func _ensure_shared_meshes() -> void:
 	_shared_debris_mesh.material = fallback_mat
 
 	_shared_dome_mesh = SphereMesh.new()
-	_shared_dome_mesh.radial_segments = 14
-	_shared_dome_mesh.rings = 8
+	_shared_dome_mesh.radial_segments = 12
+	_shared_dome_mesh.rings = 6
 	_shared_dome_mesh.is_hemisphere = true
 	_shared_dome_mesh.material = fallback_mat
+
+	_shared_debris_mat = StandardMaterial3D.new()
+	_shared_debris_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_debris_mat.disable_fog = true
+	_shared_debris_mat.vertex_color_use_as_albedo = true
 
 
 static func clear_shared() -> void:
@@ -91,6 +97,7 @@ static func clear_shared() -> void:
 	_shared_geyser_mesh = null
 	_shared_debris_mesh = null
 	_shared_dome_mesh = null
+	_shared_debris_mat = null
 	_active_lights = 0
 
 
@@ -169,8 +176,8 @@ func _build_vfx() -> void:
 	_shock_ring.position.y = 0.22
 	add_child(_shock_ring)
 
-	# 4. Secondary delayed high-velocity pressure shockwave ring + 3D dome on Mega / Freeze / Near-Ledge blasts!
-	if _is_mega or _is_freeze or _near_ledge:
+	# 4. Secondary delayed high-velocity pressure shockwave ring + 3D dome on Mega / Freeze blasts only
+	if _is_mega or _is_freeze:
 		_shock_ring_2 = MeshInstance3D.new()
 		_shock_ring_2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_shock_ring_2.mesh = _shared_ring_mesh
@@ -202,7 +209,7 @@ func _build_vfx() -> void:
 	add_child(_geyser)
 
 	# 6. Single-draw-call MultiMeshInstance3D for flying cartoon chunks / frost crystals!
-	_debris_count = 18 if _is_mega else (14 if (_is_freeze or _near_ledge) else 10)
+	_debris_count = 14 if _is_mega else (10 if (_is_freeze or _near_ledge) else 7)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -212,11 +219,7 @@ func _build_vfx() -> void:
 	_debris_mm = MultiMeshInstance3D.new()
 	_debris_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_debris_mm.multimesh = mm
-	var dmat := StandardMaterial3D.new()
-	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dmat.disable_fog = true
-	dmat.vertex_color_use_as_albedo = true
-	_debris_mm.material_override = dmat
+	_debris_mm.material_override = _shared_debris_mat
 	add_child(_debris_mm)
 
 	_debris_pos.resize(_debris_count)
@@ -260,7 +263,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 
-	var ease_out := 1.0 - pow(1.0 - t, 3.0)
+	var inv_t := 1.0 - t
+	var ease_out := 1.0 - inv_t * inv_t * inv_t
 
 	if _flash_light != null:
 		_flash_light.light_energy = maxf(0.0, (1.0 - t * 3.5) * (1.45 if _is_mega else 0.95))
@@ -274,7 +278,7 @@ func _process(delta: float) -> void:
 		var fs := (1.3 + ease_out * 5.6) * _scale_mult
 		_fire_sphere.scale = Vector3(fs, fs * 0.92, fs)
 		_fire_sphere.position.y = ease_out * 1.9 * _scale_mult
-		_fire_mat.albedo_color.a = clampf(1.0 - pow(t, 1.5), 0.0, 1.0)
+		_fire_mat.albedo_color.a = clampf(1.0 - t * sqrt(t), 0.0, 1.0)
 
 	if _shock_ring != null and _ring_mat != null:
 		var rs := (1.1 + ease_out * (10.5 if _is_mega else 8.4)) * _scale_mult
@@ -283,11 +287,12 @@ func _process(delta: float) -> void:
 
 	if _shock_ring_2 != null and _ring2_mat != null:
 		var t2 := clampf((t - 0.10) / 0.90, 0.0, 1.0)
-		var e2 := 1.0 - pow(1.0 - t2, 2.5)
+		var inv_t2 := 1.0 - t2
+		var e2 := 1.0 - inv_t2 * inv_t2
 		var rs2 := (0.8 + e2 * (13.2 if _is_mega else 9.8)) * _scale_mult
 		_shock_ring_2.scale = Vector3(rs2, 0.55, rs2)
 		_shock_ring_2.position.y = 0.35 + e2 * 1.2
-		_ring2_mat.albedo_color.a = clampf((1.0 - t2) * 0.92, 0.0, 1.0)
+		_ring2_mat.albedo_color.a = clampf(inv_t2 * 0.92, 0.0, 1.0)
 
 	if _shock_dome != null and _dome_mat != null:
 		var ds := (0.9 + ease_out * (6.8 if _is_mega else 4.8)) * _scale_mult

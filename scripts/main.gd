@@ -13,8 +13,8 @@ const ORCA_SCRIPT: GDScript = preload("res://scripts/orca_enemy.gd")
 const WORLD_FEATURE_SCRIPT: GDScript = preload("res://scripts/world_feature.gd")
 const STORY_COMPANION_SCRIPT: GDScript = preload("res://scripts/story_companion.gd")
 
-const MAX_ACTIVE_EXPLOSIONS := 9
-const AMBIENT_MOTE_COUNT := 24
+const MAX_ACTIVE_EXPLOSIONS := 6
+const AMBIENT_MOTE_COUNT := 20
 
 @export var aim_min_z: float = -40.0
 @export var aim_max_z: float = -3.4
@@ -38,6 +38,7 @@ var _arc_dot_mat: StandardMaterial3D
 var _reticle_mat: StandardMaterial3D
 var _is_holding_fire: bool = false
 var _active_touch_id: int = -1
+var _last_reticle_mode: int = -1
 
 # Juicy camera shake, roll kick, FOV punch, micro-zoom punch & hit-stop
 var _shake_trauma: float = 0.0
@@ -109,6 +110,8 @@ func _ready() -> void:
 	TexCache.enhance_model_with_texture(ice_ledge, TexCache.TEX_ICE_SNOW, Vector3(0.28, 0.28, 0.28))
 	for b in _icebergs:
 		TexCache.enhance_model_with_texture(b, TexCache.TEX_ICE_SNOW, Vector3(0.22, 0.22, 0.22))
+		if b.name.begins_with("IcebergFar"):
+			TexCache.disable_shadows_recursive(b)
 
 	_build_arc_preview()
 	_setup_reticle()
@@ -1167,7 +1170,9 @@ func _update_ambient_particles(delta: float) -> void:
 		var r := _mote_rot[i] + delta * 1.6
 		_mote_rot[i] = r
 		var sc := _mote_scale[i]
-		var b := Basis(Vector3.UP, r).scaled(Vector3(sc, sc, sc))
+		var cs := cos(r) * sc
+		var sn := sin(r) * sc
+		var b := Basis(Vector3(cs, 0.0, -sn), Vector3(0.0, sc, 0.0), Vector3(sn, 0.0, cs))
 		mm.set_instance_transform(i, Transform3D(b, p))
 
 
@@ -1239,16 +1244,22 @@ func _update_arc_preview(delta: float) -> void:
 
 	if _reticle_mat != null and _arc_dot_mat != null:
 		if GameState.has_mega_bomb():
-			_reticle_mat.albedo_color = Color(1.0, 0.20, 0.10, 0.96)
-			_arc_dot_mat.albedo_color = Color(1.0, 0.42, 0.12)
+			if _last_reticle_mode != 1:
+				_last_reticle_mode = 1
+				_reticle_mat.albedo_color = Color(1.0, 0.20, 0.10, 0.96)
+				_arc_dot_mat.albedo_color = Color(1.0, 0.42, 0.12)
 		elif GameState.has_freeze_grenade():
-			_reticle_mat.albedo_color = Color(0.22, 0.94, 1.0, 0.96)
-			_arc_dot_mat.albedo_color = Color(0.42, 0.96, 1.0)
+			if _last_reticle_mode != 2:
+				_last_reticle_mode = 2
+				_reticle_mat.albedo_color = Color(0.22, 0.94, 1.0, 0.96)
+				_arc_dot_mat.albedo_color = Color(0.42, 0.96, 1.0)
 		elif GameState.fever_active:
+			_last_reticle_mode = 3
 			var f_col := Color(1.0, 0.88, 0.18).lerp(Color(1.0, 0.26, 0.86), 0.5 + 0.5 * sin(_reticle_pulse))
 			_reticle_mat.albedo_color = Color(f_col.r, f_col.g, f_col.b, 0.96)
 			_arc_dot_mat.albedo_color = f_col
-		else:
+		elif _last_reticle_mode != 0:
+			_last_reticle_mode = 0
 			_reticle_mat.albedo_color = Color(1.0, 0.34, 0.08, 0.95)
 			_arc_dot_mat.albedo_color = Color(1.0, 0.92, 0.14)
 
@@ -1561,17 +1572,20 @@ func _spawn_orbital_meteor_impact(pos: Vector3) -> void:
 		if is_instance_valid(shard) and shard.is_inside_tree():
 			shard.take_blast_counter()
 
+	var blast_r_sq := blast_r * blast_r
 	for orca in get_tree().get_nodes_in_group("orcas"):
 		if is_instance_valid(orca) and orca.is_inside_tree():
-			var d := Vector2(orca.global_position.x - pos.x, orca.global_position.z - pos.z).length()
-			if d <= blast_r:
+			var odx: float = orca.global_position.x - pos.x
+			var odz: float = orca.global_position.z - pos.z
+			if odx * odx + odz * odz <= blast_r_sq:
 				var dmg := 3 if (orca.has_method("is_boss") and orca.is_boss()) else 6
 				orca.take_blast_damage(dmg, true, pos)
 
 	for mine in get_tree().get_nodes_in_group("ice_mines"):
 		if is_instance_valid(mine) and mine.is_inside_tree():
-			var d := Vector2(mine.global_position.x - pos.x, mine.global_position.z - pos.z).length()
-			if d <= blast_r:
+			var mdx: float = mine.global_position.x - pos.x
+			var mdz: float = mine.global_position.z - pos.z
+			if mdx * mdx + mdz * mdz <= blast_r_sq:
 				mine.trigger_chain_detonation()
 
 
@@ -1582,10 +1596,12 @@ func idx_is_frost(pos: Vector3) -> bool:
 func _on_magma_vent_erupted(pos: Vector3, radius: float) -> void:
 	AudioManager.play_sfx("explosion", -3.0, 0.76, 0.88)
 	_spawn_explosion_vfx(pos + Vector3(0.0, 0.8, 0.0), radius, false, false, pos.z > -15.0)
+	var r_sq := radius * radius
 	for orca in get_tree().get_nodes_in_group("orcas"):
 		if is_instance_valid(orca) and orca.is_inside_tree():
-			var d := Vector2(orca.global_position.x - pos.x, orca.global_position.z - pos.z).length()
-			if d <= radius:
+			var dx: float = orca.global_position.x - pos.x
+			var dz: float = orca.global_position.z - pos.z
+			if dx * dx + dz * dz <= r_sq:
 				orca.take_blast_damage(1, true, pos)
 
 
@@ -1594,10 +1610,12 @@ func _on_neon_pylon_discharged(pos: Vector3, radius: float) -> void:
 	GameState.trigger_flash(Color(0.20, 0.96, 1.0), 0.24)
 	GameState.popup_requested.emit(pos + Vector3(0.0, 3.2, 0.0), "EMP SHOCKWAVE!", Color(0.22, 0.96, 1.0), true)
 	_spawn_explosion_vfx(pos + Vector3(0.0, 1.0, 0.0), radius, false, true, pos.z > -15.0)
+	var r_sq := radius * radius
 	for orca in get_tree().get_nodes_in_group("orcas"):
 		if is_instance_valid(orca) and orca.is_inside_tree():
-			var d := Vector2(orca.global_position.x - pos.x, orca.global_position.z - pos.z).length()
-			if d <= radius and orca.has_method("apply_emp_stun"):
+			var dx: float = orca.global_position.x - pos.x
+			var dz: float = orca.global_position.z - pos.z
+			if dx * dx + dz * dz <= r_sq and orca.has_method("apply_emp_stun"):
 				orca.apply_emp_stun(2.4)
 
 
@@ -1690,18 +1708,22 @@ func _on_explosion_triggered(pos: Vector3, radius: float, is_mega: bool, is_chai
 	if is_cluster_split:
 		_spawn_cluster_fishlets(pos)
 
+	var shard_r_sq := (radius + 1.2) * (radius + 1.2)
 	for shard in get_tree().get_nodes_in_group("boss_shards"):
 		if is_instance_valid(shard) and shard.is_inside_tree():
-			var d := Vector2(shard.global_position.x - pos.x, shard.global_position.z - pos.z).length()
-			if d <= radius + 1.2:
+			var sdx: float = shard.global_position.x - pos.x
+			var sdz: float = shard.global_position.z - pos.z
+			if sdx * sdx + sdz * sdz <= shard_r_sq:
 				shard.take_blast_counter()
 
+	var radius_sq := radius * radius
 	if is_freeze:
 		var frozen_count := 0
 		for orca in get_tree().get_nodes_in_group("orcas"):
 			if is_instance_valid(orca) and orca.is_inside_tree():
-				var d := Vector2(orca.global_position.x - pos.x, orca.global_position.z - pos.z).length()
-				if d <= radius and orca.has_method("apply_freeze_lock"):
+				var odx: float = orca.global_position.x - pos.x
+				var odz: float = orca.global_position.z - pos.z
+				if odx * odx + odz * odz <= radius_sq and orca.has_method("apply_freeze_lock"):
 					orca.apply_freeze_lock(4.4)
 					frozen_count += 1
 		if frozen_count >= 2:
@@ -1718,8 +1740,9 @@ func _on_explosion_triggered(pos: Vector3, radius: float, is_mega: bool, is_chai
 		var base_dmg := (4 if is_mega else 1) + bonus_dmg
 		for orca in get_tree().get_nodes_in_group("orcas"):
 			if is_instance_valid(orca) and orca.is_inside_tree():
-				var d := Vector2(orca.global_position.x - pos.x, orca.global_position.z - pos.z).length()
-				if d <= radius:
+				var odx: float = orca.global_position.x - pos.x
+				var odz: float = orca.global_position.z - pos.z
+				if odx * odx + odz * odz <= radius_sq:
 					var was_frozen: bool = orca.has_method("is_freeze_locked") and orca.is_freeze_locked()
 					var dmg := base_dmg + (1 if was_frozen else 0)
 					var killed: bool = orca.take_blast_damage(dmg, is_chain or was_frozen, pos)
@@ -1783,23 +1806,28 @@ func _on_explosion_triggered(pos: Vector3, radius: float, is_mega: bool, is_chai
 
 	for mine in get_tree().get_nodes_in_group("ice_mines"):
 		if is_instance_valid(mine) and mine.is_inside_tree():
-			var d := Vector2(mine.global_position.x - pos.x, mine.global_position.z - pos.z).length()
-			if d <= radius + 1.2:
+			var mdx: float = mine.global_position.x - pos.x
+			var mdz: float = mine.global_position.z - pos.z
+			if mdx * mdx + mdz * mdz <= shard_r_sq:
 				mine.trigger_chain_detonation()
 
+	var feat_r_sq := (radius + 1.1) * (radius + 1.1)
 	for feat in get_tree().get_nodes_in_group("world_features"):
 		if is_instance_valid(feat) and feat.is_inside_tree():
-			var d := Vector2(feat.global_position.x - pos.x, feat.global_position.z - pos.z).length()
-			if d <= radius + 1.1:
+			var fdx: float = feat.global_position.x - pos.x
+			var fdz: float = feat.global_position.z - pos.z
+			if fdx * fdx + fdz * fdz <= feat_r_sq:
 				if feat.feature_type == WORLD_FEATURE_SCRIPT.FeatureType.MAGMA_VENT:
 					feat.trigger_magma_eruption()
 				elif feat.feature_type == WORLD_FEATURE_SCRIPT.FeatureType.NEON_PYLON:
 					feat.trigger_pylon_emp()
 
+	var crate_r_sq := (radius + 1.35) * (radius + 1.35)
 	for crate in get_tree().get_nodes_in_group("powerup_crates"):
 		if is_instance_valid(crate) and crate.is_inside_tree():
-			var d := Vector2(crate.global_position.x - pos.x, crate.global_position.z - pos.z).length()
-			if d <= radius + 1.35:
+			var cdx: float = crate.global_position.x - pos.x
+			var cdz: float = crate.global_position.z - pos.z
+			if cdx * cdx + cdz * cdz <= crate_r_sq:
 				crate.trigger_pickup()
 
 
@@ -1807,8 +1835,10 @@ func _trigger_fever_chain_burst(origin: Vector3) -> void:
 	var hit_any := false
 	for orca in get_tree().get_nodes_in_group("orcas"):
 		if is_instance_valid(orca) and orca.is_inside_tree():
-			var d := Vector2(orca.global_position.x - origin.x, orca.global_position.z - origin.z).length()
-			if d > 0.2 and d <= 4.2:
+			var dx: float = orca.global_position.x - origin.x
+			var dz: float = orca.global_position.z - origin.z
+			var d_sq := dx * dx + dz * dz
+			if d_sq > 0.04 and d_sq <= 17.64:
 				orca.take_blast_damage(1, true, origin)
 				hit_any = true
 	if hit_any:

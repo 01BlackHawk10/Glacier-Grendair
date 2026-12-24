@@ -1797,4 +1797,5 @@ func _process(delta: float) -> void:
 		else:
 			lbl.position.y -= 60.0 * delta
 			lbl.scale = lbl.scale.lerp(Vector2.ONE, clampf(delta * 12.0, 0.0, 1.0))
-			lbl.modulate.a = clampf(1.0 - pow(age / dur, 1.8), 0.0, 1.0)
+			var u := age / dur
+			lbl.modulate.a = clampf(1.0 - u * u, 0.0, 1.0)

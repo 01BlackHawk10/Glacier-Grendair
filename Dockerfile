@@ -29,7 +29,8 @@ WORKDIR /game
 COPY . .
 
 RUN mkdir -p /game/build/web \
-    && godot --headless --path /game --export-release "Web" /game/build/web/index.html
+    && godot --headless --path /game --export-release "Web" /game/build/web/index.html \
+    && cp -f /game/assets/icons/favicon.svg /game/build/web/favicon.svg
 
 # Stage 2: Serve exported static files with nginx
 FROM nginx:1.27-alpine

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="55%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#082f49"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="55%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0e7490"/>
+    </linearGradient>
+    <linearGradient id="beak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded glacier badge -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="#7dd3fc" stroke-width="5"/>
+
+  <!-- Subtle icy sparkle -->
+  <path d="M104 20 L106.5 26 L112.5 28.5 L106.5 31 L104 37 L101.5 31 L95.5 28.5 L101.5 26 Z" fill="#e0f2fe" opacity="0.9"/>
+
+  <!-- Penguin body shoulders -->
+  <ellipse cx="64" cy="108" rx="40" ry="24" fill="#0f172a"/>
+  <ellipse cx="64" cy="112" rx="26" ry="18" fill="#f8fafc"/>
+
+  <!-- Red aviator scarf -->
+  <path d="M30 91 Q64 106 98 91 L94 104 Q64 117 34 104 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+  <path d="M77 99 L92 108 L86 118 L72 107 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+
+  <!-- Head silhouette -->
+  <circle cx="64" cy="64" r="34" fill="#0f172a"/>
+
+  <!-- White cheek / face heart mask -->
+  <ellipse cx="52" cy="70" rx="16" ry="18" fill="#f8fafc"/>
+  <ellipse cx="76" cy="70" rx="16" ry="18" fill="#f8fafc"/>
+  <ellipse cx="64" cy="76" rx="22" ry="15" fill="#f8fafc"/>
+
+  <!-- Leather aviator flight cap -->
+  <path d="M29 58 C29 30 99 30 99 58 L95 62 C82 48 46 48 33 62 Z" fill="url(#cap)" stroke="#290f02" stroke-width="2.5"/>
+  <!-- Ear flaps -->
+  <path d="M28 54 L22 76 C22 82 32 82 34 74 L35 58 Z" fill="url(#cap)" stroke="#290f02" stroke-width="2"/>
+  <path d="M100 54 L106 76 C106 82 96 82 94 74 L93 58 Z" fill="url(#cap)" stroke="#290f02" stroke-width="2"/>
+
+  <!-- Aviator goggle strap -->
+  <rect x="30" y="45" width="68" height="10" rx="4" fill="#1e293b"/>
+
+  <!-- Brass goggles frames -->
+  <circle cx="49" cy="50" r="14" fill="#f59e0b" stroke="#78350f" stroke-width="2.5"/>
+  <circle cx="79" cy="50" r="14" fill="#f59e0b" stroke="#78350f" stroke-width="2.5"/>
+  <rect x="60" y="46" width="8" height="8" rx="2" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+  <!-- Cyan glass lenses -->
+  <circle cx="49" cy="50" r="9.5" fill="url(#lens)"/>
+  <circle cx="79" cy="50" r="9.5" fill="url(#lens)"/>
+  <!-- Lens glare highlights -->
+  <path d="M43 45 Q47 41 53 44" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>
+  <path d="M73 45 Q77 41 83 44" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- Expressive eyes -->
+  <circle cx="51" cy="70" r="5.5" fill="#0f172a"/>
+  <circle cx="77" cy="70" r="5.5" fill="#0f172a"/>
+  <circle cx="53" cy="68" r="2" fill="#ffffff"/>
+  <circle cx="79" cy="68" r="2" fill="#ffffff"/>
+
+  <!-- Cute rosy cheeks -->
+  <ellipse cx="41" cy="77" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.75"/>
+  <ellipse cx="87" cy="77" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.75"/>
+
+  <!-- Crisp orange beak -->
+  <path d="M51 74 Q64 68 77 74 L64 89 Z" fill="url(#beak)" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+</svg>

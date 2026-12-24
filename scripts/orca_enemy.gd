@@ -693,8 +693,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target_seal) and _target_seal.is_inside_tree():
 		var to_seal_x := _target_seal.global_position.x - global_position.x
 		global_position.x += clampf(to_seal_x, -1.0, 1.0) * 4.5 * delta * time_mult
-		var seal_dist := Vector2(global_position.x - _target_seal.global_position.x, global_position.z - _target_seal.global_position.z).length()
-		if seal_dist < 2.25:
+		var sdx := global_position.x - _target_seal.global_position.x
+		var sdz := global_position.z - _target_seal.global_position.z
+		if sdx * sdx + sdz * sdz < 5.0625:
 			if _target_seal.has_method("scare_seal"):
 				_target_seal.scare_seal()
 			_target_seal = null

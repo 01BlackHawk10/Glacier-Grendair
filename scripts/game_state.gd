@@ -792,9 +792,18 @@ func _check_badges() -> void:
 		_unlock_badge("dawn_bringer")
 
 
+var _ui_emit_accum: float = 0.0
+const UI_EMIT_INTERVAL := 0.066
+
+
 func _process(delta: float) -> void:
 	if phase != Phase.PLAYING:
 		return
+
+	_ui_emit_accum += delta
+	var emit_ui := _ui_emit_accum >= UI_EMIT_INTERVAL
+	if emit_ui:
+		_ui_emit_accum = 0.0
 
 	# Combo decay
 	if combo > 1:
@@ -803,7 +812,7 @@ func _process(delta: float) -> void:
 			combo = 1
 			combo_timer = 0.0
 			combo_changed.emit(combo, 0.0)
-		else:
+		elif emit_ui:
 			combo_changed.emit(combo, clampf(combo_timer / combo_duration, 0.0, 1.0))
 
 	# Fever Mode update
@@ -817,34 +826,46 @@ func _process(delta: float) -> void:
 			fever_updated.emit(0.0, false, 0.0, FEVER_DURATION)
 		else:
 			fever_meter = (fever_time_left / FEVER_DURATION) * 100.0
-			fever_updated.emit(fever_meter, true, fever_time_left, FEVER_DURATION)
+			if emit_ui:
+				fever_updated.emit(fever_meter, true, fever_time_left, FEVER_DURATION)
 	else:
 		_time_since_kill += delta
 		if _time_since_kill > 3.6 and fever_meter > 0.0:
 			fever_meter = maxf(0.0, fever_meter - delta * 4.5)
-			fever_updated.emit(fever_meter, false, 0.0, FEVER_DURATION)
+			if emit_ui or fever_meter <= 0.0:
+				fever_updated.emit(fever_meter, false, 0.0, FEVER_DURATION)
 
 	# Power-up timers
 	var pu_dirty := false
+	var pu_expired := false
 	if triple_fish_timer > 0.0:
 		triple_fish_timer = maxf(0.0, triple_fish_timer - delta)
 		pu_dirty = true
+		if triple_fish_timer <= 0.0:
+			pu_expired = true
 	if cryo_freeze_timer > 0.0:
 		cryo_freeze_timer = maxf(0.0, cryo_freeze_timer - delta)
 		pu_dirty = true
+		if cryo_freeze_timer <= 0.0:
+			pu_expired = true
 	if multi_throw_timer > 0.0:
 		multi_throw_timer = maxf(0.0, multi_throw_timer - delta)
 		pu_dirty = true
+		if multi_throw_timer <= 0.0:
+			pu_expired = true
 	if cluster_fish_timer > 0.0:
 		cluster_fish_timer = maxf(0.0, cluster_fish_timer - delta)
 		pu_dirty = true
-	if pu_dirty:
+		if cluster_fish_timer <= 0.0:
+			pu_expired = true
+	if pu_expired or (pu_dirty and emit_ui):
 		_emit_powerups()
 
 	# Blitz countdown timer
 	if selected_mode == GameMode.BLITZ:
 		blitz_time_left = maxf(0.0, blitz_time_left - delta)
-		blitz_time_changed.emit(blitz_time_left)
+		if emit_ui or blitz_time_left <= 0.0:
+			blitz_time_changed.emit(blitz_time_left)
 		if blitz_time_left <= 0.0:
 			blitz_completed = true
 			add_pearls(30, Vector3(0.0, 3.0, -8.0), false)

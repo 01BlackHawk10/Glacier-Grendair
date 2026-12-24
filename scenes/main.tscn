@@ -38,8 +38,8 @@ shader_parameter/caustics_tex = ExtResource("8")
 [sub_resource type="PlaneMesh" id="OceanMesh_1"]
 material = SubResource("OceanMat_1")
 size = Vector2(180, 140)
-subdivide_width = 36
-subdivide_depth = 30
+subdivide_width = 24
+subdivide_depth = 20
 
 [node name="Main" type="Node3D" groups=["pf_scene"]]
 script = ExtResource("1")
@@ -52,6 +52,8 @@ transform = Transform3D(0.84, -0.34, 0.42, 0, 0.78, 0.63, -0.54, -0.53, 0.65, 12
 light_color = Color(1.0, 0.96, 0.88, 1)
 light_energy = 0.78
 shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 55.0
 
 [node name="GameCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 0, 8.2, 9.6)

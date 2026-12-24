@@ -107,43 +107,41 @@ func _physics_process(delta: float) -> void:
 		_mesh_pivot.rotate_object_local(Vector3.FORWARD, spin_speed * delta)
 
 	# Direct air/surface collision check against orcas, boss shards, mines, crates, and world features
+	var gpos := global_position
 	for orca in get_tree().get_nodes_in_group("orcas"):
 		if is_instance_valid(orca) and orca.is_inside_tree():
-			var hit_r := 3.1 if orca.has_method("is_boss") and orca.is_boss() else 1.85
-			var d := global_position.distance_to(orca.global_position + Vector3(0.0, 0.85, 0.0))
-			if d < hit_r:
+			var hit_r_sq := 9.61 if orca.has_method("is_boss") and orca.is_boss() else 3.4225
+			if gpos.distance_squared_to(orca.global_position + Vector3(0.0, 0.85, 0.0)) < hit_r_sq:
 				_direct_hit_orca = true
-				_is_airshot = (global_position.y > 1.30 or orca.global_position.y > 0.72)
+				_is_airshot = (gpos.y > 1.30 or orca.global_position.y > 0.72)
 				_explode()
 				return
 
 	for shard in get_tree().get_nodes_in_group("boss_shards"):
 		if is_instance_valid(shard) and shard.is_inside_tree():
-			var d := global_position.distance_to(shard.global_position + Vector3(0.0, 0.9, 0.0))
-			if d < 2.2:
+			if gpos.distance_squared_to(shard.global_position + Vector3(0.0, 0.9, 0.0)) < 4.84:
 				_explode()
 				return
 
 	for mine in get_tree().get_nodes_in_group("ice_mines"):
 		if is_instance_valid(mine) and mine.is_inside_tree():
-			var d := global_position.distance_to(mine.global_position + Vector3(0.0, 0.5, 0.0))
-			if d < 1.6:
+			if gpos.distance_squared_to(mine.global_position + Vector3(0.0, 0.5, 0.0)) < 2.56:
 				_explode()
 				return
 
 	for crate in get_tree().get_nodes_in_group("powerup_crates"):
 		if is_instance_valid(crate) and crate.is_inside_tree():
-			var d := global_position.distance_to(crate.global_position + Vector3(0.0, 0.8, 0.0))
-			if d < 1.8:
+			if gpos.distance_squared_to(crate.global_position + Vector3(0.0, 0.8, 0.0)) < 3.24:
 				_explode()
 				return
 
-	# Check World Features: Ice Floe ricochet!
-	if not _bounced and velocity.y < 0.0 and global_position.y <= 1.35:
+	# Check World Features: Ice Floe ricochet (Antarctic only)
+	if not _bounced and velocity.y < 0.0 and gpos.y <= 1.35 and GameState.selected_world == GameState.WorldId.ANTARCTIC:
 		for feat in get_tree().get_nodes_in_group("world_features"):
-			if is_instance_valid(feat) and feat.is_inside_tree():
-				var horiz_d := Vector2(feat.global_position.x - global_position.x, feat.global_position.z - global_position.z).length()
-				if feat.feature_type == 0 and horiz_d < 2.6:
+			if is_instance_valid(feat) and feat.is_inside_tree() and feat.feature_type == 0:
+				var fdx: float = feat.global_position.x - gpos.x
+				var fdz: float = feat.global_position.z - gpos.z
+				if fdx * fdx + fdz * fdz < 6.76:
 					_bounced = true
 					velocity.y = absf(velocity.y) * 0.58 + 5.0
 					velocity.x += randf_range(-2.2, 2.2)

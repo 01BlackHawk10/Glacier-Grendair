@@ -51,4 +51,5 @@ fi
 
 echo "Exporting Glacier Grenadier to build/web/index.html..."
 "${BIN_PATH}" --headless --path . --export-release "Web" build/web/index.html
+cp -f assets/icons/favicon.svg build/web/favicon.svg
 echo "Web export complete."
