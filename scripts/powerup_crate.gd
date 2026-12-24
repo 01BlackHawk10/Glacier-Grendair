@@ -49,6 +49,7 @@ func _build_visual() -> void:
 
 	# Stylized textured tactical supply crate
 	_crate_mesh = MeshInstance3D.new()
+	_crate_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var box := BoxMesh.new()
 	box.size = Vector3(1.55, 1.35, 1.55)
 	var crate_tex := TexCache.TEX_ICE_SNOW if is_freeze_crate else TexCache.TEX_WOOD_CRATE

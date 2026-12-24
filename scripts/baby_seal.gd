@@ -4,7 +4,7 @@ signal seal_scared(seal: Node3D, pos: Vector3)
 signal seal_in_danger(seal: Node3D, seal_name: String)
 
 @export var patrol_speed: float = 1.65
-@export var patrol_range_x: float = 9.5
+@export var patrol_range_x: float = 14.5
 
 var seal_name: String = ""
 var is_safe: bool = true
@@ -66,6 +66,7 @@ func notify_danger() -> void:
 
 func _build_halo() -> void:
 	_halo = MeshInstance3D.new()
+	_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var torus := TorusMesh.new()
 	torus.inner_radius = 1.05
 	torus.outer_radius = 1.24

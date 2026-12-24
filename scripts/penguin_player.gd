@@ -2,9 +2,9 @@ extends Node3D
 
 signal grenade_thrown(start_pos: Vector3, velocity: Vector3, target_pos: Vector3, is_mega: bool, is_cluster: bool, is_freeze: bool)
 
-@export var move_speed: float = 12.2
-@export var ledge_limit_x: float = 6.4
-@export var throw_cooldown: float = 0.28
+@export var move_speed: float = 14.5
+@export var ledge_limit_x: float = 9.6
+@export var throw_cooldown: float = 0.46
 @export var gravity_strength: float = 34.0
 
 var aim_target: Vector3 = Vector3(0.0, 0.2, -16.0)
@@ -210,7 +210,7 @@ func _process(delta: float) -> void:
 			move_axis = touch_strafe_dir
 
 		if absf(move_axis) > 0.01:
-			var max_x := 5.3 if GameState.selected_mode == GameState.GameMode.STORY else ledge_limit_x
+			var max_x := 8.0 if GameState.selected_mode == GameState.GameMode.STORY else ledge_limit_x
 			position.x = clampf(position.x + move_axis * move_speed * delta, -max_x, max_x)
 			_waddle_t += delta * 15.5
 		else:
@@ -292,7 +292,7 @@ func compute_arc_velocity(target: Vector3) -> Dictionary:
 	var horiz_dist := Vector2(delta_vec.x, delta_vec.z).length()
 	var eff_grav := get_effective_gravity()
 	var grav_time_mult := 1.24 if eff_grav < gravity_strength * 0.8 else 1.0
-	var flight_time := clampf((0.44 + horiz_dist * 0.023) * grav_time_mult, 0.42, 1.55)
+	var flight_time := clampf((0.46 + horiz_dist * 0.023) * grav_time_mult, 0.44, 1.85)
 	var vx := delta_vec.x / flight_time
 	var vz := delta_vec.z / flight_time
 	var vy := (delta_vec.y + 0.5 * eff_grav * flight_time * flight_time) / flight_time
@@ -304,12 +304,23 @@ func compute_arc_velocity(target: Vector3) -> Dictionary:
 	}
 
 
+var _empty_sfx_cd: float = 0.0
+
+
 func can_throw() -> bool:
-	return GameState.phase == GameState.Phase.PLAYING and _cooldown_timer <= 0.0
+	return GameState.phase == GameState.Phase.PLAYING and _cooldown_timer <= 0.0 and GameState.can_consume_fish()
 
 
 func try_throw(target: Vector3) -> bool:
-	if not can_throw():
+	if GameState.phase != GameState.Phase.PLAYING or _cooldown_timer > 0.0:
+		return false
+	if not GameState.consume_fish():
+		var now_ms := float(Time.get_ticks_msec()) * 0.001
+		if now_ms >= _empty_sfx_cd:
+			_empty_sfx_cd = now_ms + 0.32
+			AudioManager.play_sfx("click", -4.5, 0.56, 0.64)
+			var msg := "RELOADING!" if GameState.fish_reloading else ("OUT OF FISH!" if GameState.fish_reserve <= 0 else "PRESS R TO RELOAD!")
+			GameState.popup_requested.emit(global_position + Vector3(0.0, 2.8, 0.0), msg, Color(1.0, 0.34, 0.28), false)
 		return false
 	aim_target = target
 	_cooldown_timer = GameState.get_throw_cooldown()
@@ -345,18 +356,18 @@ func try_throw(target: Vector3) -> bool:
 		]
 		for off: Vector3 in offsets:
 			var t_pos := target + off
-			t_pos.x = clampf(t_pos.x, -17.5, 17.5)
+			t_pos.x = clampf(t_pos.x, -25.5, 25.5)
 			var arc: Dictionary = compute_arc_velocity(t_pos)
 			grenade_thrown.emit(arc["start"], arc["velocity"], t_pos, is_mega, is_cluster, is_freeze)
 	elif is_triple:
 		var offsets: Array[Vector3] = [
-			Vector3(-3.4, 0.0, -0.8),
+			Vector3(-3.8, 0.0, -0.8),
 			Vector3.ZERO,
-			Vector3(3.4, 0.0, -0.8),
+			Vector3(3.8, 0.0, -0.8),
 		]
 		for off: Vector3 in offsets:
 			var t_pos := target + off
-			t_pos.x = clampf(t_pos.x, -17.5, 17.5)
+			t_pos.x = clampf(t_pos.x, -25.5, 25.5)
 			var arc: Dictionary = compute_arc_velocity(t_pos)
 			grenade_thrown.emit(arc["start"], arc["velocity"], t_pos, is_mega, is_cluster, is_freeze)
 	else:

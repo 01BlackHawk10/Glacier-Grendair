@@ -130,14 +130,14 @@ func _make_vibrant_mat(col: Color, alpha: bool = true, additive: bool = false) -
 
 
 func _build_vfx() -> void:
-	# Capped dynamic flash light (max 2 simultaneously for WebGL2 smoothness)
-	if (_is_mega or _near_ledge or _is_freeze) and _active_lights < MAX_ACTIVE_LIGHTS:
+	# Dynamic flash light only on mega blasts for WebGL2 smoothness
+	if _is_mega and _active_lights < MAX_ACTIVE_LIGHTS:
 		_has_light = true
 		_active_lights += 1
 		_flash_light = OmniLight3D.new()
 		_flash_light.light_color = Color(0.28, 0.92, 1.0) if _is_freeze else Color(1.0, 0.68, 0.18)
-		_flash_light.light_energy = 1.45 if _is_mega else 0.95
-		_flash_light.omni_range = 14.0 if _is_mega else 9.0
+		_flash_light.light_energy = 1.45
+		_flash_light.omni_range = 14.0
 		_flash_light.shadow_enabled = false
 		_flash_light.position.y = 1.5
 		add_child(_flash_light)
@@ -209,7 +209,7 @@ func _build_vfx() -> void:
 	add_child(_geyser)
 
 	# 6. Single-draw-call MultiMeshInstance3D for flying cartoon chunks / frost crystals!
-	_debris_count = 14 if _is_mega else (10 if (_is_freeze or _near_ledge) else 7)
+	_debris_count = 12 if _is_mega else (8 if (_is_freeze or _near_ledge) else 5)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -300,11 +300,12 @@ func _process(delta: float) -> void:
 		_dome_mat.albedo_color.a = clampf((1.0 - t * 1.45) * 0.48, 0.0, 0.48)
 
 	if _geyser != null and _geyser_mat != null:
-		var g_height := sin(t * PI) * 1.85 * _scale_mult
+		var s_t := sin(t * PI)
+		var g_height := s_t * 1.85 * _scale_mult
 		var g_rad := (0.75 + ease_out * 1.45) * _scale_mult
 		_geyser.scale = Vector3(g_rad, maxf(g_height, 0.05), g_rad)
 		_geyser.position.y = g_height * 1.65
-		_geyser_mat.albedo_color.a = clampf(sin(t * PI) * 0.86, 0.0, 0.86)
+		_geyser_mat.albedo_color.a = clampf(s_t * 0.86, 0.0, 0.86)
 
 	if _debris_mm != null and _debris_count > 0:
 		var mm := _debris_mm.multimesh
@@ -318,5 +319,13 @@ func _process(delta: float) -> void:
 			var r := _debris_rot[i] + _debris_rot_vel[i] * delta
 			_debris_rot[i] = r
 			var s := _debris_scale[i] * shrink
-			var b := Basis.from_euler(r).scaled(Vector3(s, s, s))
+			var cs := cos(r.y) * s
+			var sn := sin(r.y) * s
+			var cx := cos(r.x)
+			var sx := sin(r.x)
+			var b := Basis(
+				Vector3(cs, 0.0, -sn),
+				Vector3(sn * sx, cx * s, cs * sx),
+				Vector3(sn * cx, -sx * s, cs * cx)
+			)
 			mm.set_instance_transform(i, Transform3D(b, p))

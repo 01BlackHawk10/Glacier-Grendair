@@ -37,6 +37,7 @@ func _build_visual() -> void:
 	match feature_type:
 		FeatureType.ICE_FLOE:
 			_main_mesh = MeshInstance3D.new()
+			_main_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var cyl := CylinderMesh.new()
 			cyl.top_radius = 2.35
 			cyl.bottom_radius = 2.65
@@ -52,6 +53,7 @@ func _build_visual() -> void:
 			add_child(_main_mesh)
 
 			_accent_mesh = MeshInstance3D.new()
+			_accent_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var ridge := PrismMesh.new()
 			ridge.size = Vector3(1.5, 1.25, 1.3)
 			ridge.material = TexCache.get_textured_material(
@@ -64,6 +66,7 @@ func _build_visual() -> void:
 
 		FeatureType.MAGMA_VENT:
 			_main_mesh = MeshInstance3D.new()
+			_main_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var cone := CylinderMesh.new()
 			cone.top_radius = 1.15
 			cone.bottom_radius = 2.15
@@ -112,6 +115,7 @@ func _build_visual() -> void:
 
 		FeatureType.NEON_PYLON:
 			_main_mesh = MeshInstance3D.new()
+			_main_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var pillar := CylinderMesh.new()
 			pillar.top_radius = 0.42
 			pillar.bottom_radius = 0.78
@@ -168,11 +172,11 @@ func _process(delta: float) -> void:
 	match feature_type:
 		FeatureType.ICE_FLOE:
 			global_position.x += _drift_dir * _drift_speed * delta
-			if global_position.x > 13.5:
-				global_position.x = 13.5
+			if global_position.x > 20.0:
+				global_position.x = 20.0
 				_drift_dir = -1.0
-			elif global_position.x < -13.5:
-				global_position.x = -13.5
+			elif global_position.x < -20.0:
+				global_position.x = -20.0
 				_drift_dir = 1.0
 			global_position.y = 0.04 + sin(_age * 2.2 + _phase) * 0.14
 			if _main_mesh != null:

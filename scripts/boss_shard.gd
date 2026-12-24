@@ -4,7 +4,7 @@ signal shard_hit_ledge(damage: int, pos: Vector3)
 signal shard_countered(pos: Vector3)
 
 var velocity: Vector3 = Vector3.ZERO
-var damage: int = 12
+var damage: int = 18
 var _alive: bool = true
 var _age: float = 0.0
 var _crystal: MeshInstance3D
@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 		var pulse := 1.0 + sin(_age * 10.0) * 0.14
 		_ring.scale = Vector3(pulse, 0.5, pulse)
 
-	if global_position.z >= -2.5:
+	if global_position.z >= -3.0:
 		_alive = false
 		remove_from_group("boss_shards")
 		shard_hit_ledge.emit(damage, global_position)

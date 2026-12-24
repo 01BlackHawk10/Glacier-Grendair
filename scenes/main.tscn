@@ -37,7 +37,7 @@ shader_parameter/caustics_tex = ExtResource("8")
 
 [sub_resource type="PlaneMesh" id="OceanMesh_1"]
 material = SubResource("OceanMat_1")
-size = Vector2(180, 140)
+size = Vector2(260, 210)
 subdivide_width = 24
 subdivide_depth = 20
 
@@ -48,40 +48,40 @@ script = ExtResource("1")
 environment = SubResource("Env_1")
 
 [node name="SunLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.84, -0.34, 0.42, 0, 0.78, 0.63, -0.54, -0.53, 0.65, 12, 22, 14)
+transform = Transform3D(0.84, -0.34, 0.42, 0, 0.78, 0.63, -0.54, -0.53, 0.65, 16, 26, 18)
 light_color = Color(1.0, 0.96, 0.88, 1)
 light_energy = 0.78
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 55.0
+directional_shadow_max_distance = 75.0
 
 [node name="GameCamera" type="Camera3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.94, 0.34, 0, -0.34, 0.94, 0, 8.2, 9.6)
-fov = 56.0
-far = 220.0
+transform = Transform3D(1, 0, 0, 0, 0.93, 0.37, 0, -0.37, 0.93, 0, 11.4, 13.6)
+fov = 60.0
+far = 280.0
 
 [node name="ArcticOcean" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -34)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -50)
 cast_shadow = 0
 mesh = SubResource("OceanMesh_1")
 
 [node name="IceLedge" parent="." groups=["pf_entity"] instance=ExtResource("3")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+transform = Transform3D(1.45, 0, 0, 0, 1, 0, 0, 0, 1.18, 0, 0, 0)
 
 [node name="IcebergLeftNear" parent="." groups=["pf_entity"] instance=ExtResource("4")]
-transform = Transform3D(1.4, 0, 0.35, 0, 1.4, 0, -0.35, 0, 1.4, -22, -0.4, -18)
+transform = Transform3D(1.6, 0, 0.35, 0, 1.6, 0, -0.35, 0, 1.6, -34, -0.4, -26)
 
 [node name="IcebergRightNear" parent="." groups=["pf_entity"] instance=ExtResource("5")]
-transform = Transform3D(1.5, 0, -0.4, 0, 1.5, 0, 0.4, 0, 1.5, 23, -0.4, -20)
+transform = Transform3D(1.7, 0, -0.4, 0, 1.7, 0, 0.4, 0, 1.7, 35, -0.4, -28)
 
 [node name="IcebergFarLeft" parent="." groups=["pf_entity"] instance=ExtResource("5")]
-transform = Transform3D(2.3, 0, 0.5, 0, 2.3, 0, -0.5, 0, 2.3, -28, -0.6, -54)
+transform = Transform3D(2.6, 0, 0.5, 0, 2.6, 0, -0.5, 0, 2.6, -42, -0.6, -72)
 
 [node name="IcebergFarCenter" parent="." groups=["pf_entity"] instance=ExtResource("4")]
-transform = Transform3D(2.6, 0, -0.3, 0, 2.6, 0, 0.3, 0, 2.6, 4, -0.8, -64)
+transform = Transform3D(3.0, 0, -0.3, 0, 3.0, 0, 0.3, 0, 3.0, 5, -0.8, -86)
 
 [node name="IcebergFarRight" parent="." groups=["pf_entity"] instance=ExtResource("4")]
-transform = Transform3D(2.1, 0, 0.6, 0, 2.1, 0, -0.6, 0, 2.1, 31, -0.6, -52)
+transform = Transform3D(2.4, 0, 0.6, 0, 2.4, 0, -0.6, 0, 2.4, 46, -0.6, -70)
 
 [node name="PenguinPlayer" parent="." instance=ExtResource("2")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0.2)

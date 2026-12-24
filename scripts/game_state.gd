@@ -35,6 +35,7 @@ signal mastery_updated()
 signal story_progress_changed()
 signal story_objective_changed(chapter_title: String, stage_title: String, objective_text: String, progress_text: String, accent: Color)
 signal story_banter_requested(speaker_id: String, text: String, priority: int, vo_key: String)
+signal fish_ammo_changed(in_mag: int, mag_size: int, reserve: int, reloading: bool, reload_progress: float)
 
 enum Phase { TITLE, PLAYING, GAME_OVER, CUTSCENE }
 enum WorldId { ANTARCTIC, VOLCANIC, NEON_ABYSS }
@@ -44,7 +45,11 @@ enum PowerUpType { TRIPLE_FISH, CRYO_FREEZE, MEGA_BOMB, ICE_REPAIR, MULTI_THROW,
 const SAVE_KEY := "glacier_save_v2"
 const LEGACY_SCORE_KEY := "high_score"
 const BLITZ_DURATION := 90.0
-const FEVER_DURATION := 9.0
+const FEVER_DURATION := 7.5
+const FISH_MAG_SIZE := 6
+const FISH_RELOAD_TIME := 1.35
+const FISH_INITIAL_RESERVE := 20
+const FISH_RESERVE_MAX := 60
 
 const UPGRADE_DEFS := {
 	"blast": {
@@ -407,6 +412,13 @@ var _time_since_kill: float = 0.0
 # Ultimate Ability: Glacial Orbital Strike
 var ultimate_charge: float = 0.0
 var _ultimate_ready_announced: bool = false
+
+# Limited Fish Ammo & Reload system
+var fish_in_mag: int = FISH_MAG_SIZE
+var fish_reserve: int = FISH_INITIAL_RESERVE
+var fish_reloading: bool = false
+var _fish_reload_timer: float = 0.0
+var _fish_auto_reload_delay: float = 0.0
 
 var _unsub_auto_save: Callable
 
@@ -861,6 +873,25 @@ func _process(delta: float) -> void:
 	if pu_expired or (pu_dirty and emit_ui):
 		_emit_powerups()
 
+	# Fish reload timer
+	if fish_reloading:
+		_fish_reload_timer -= delta
+		if _fish_reload_timer <= 0.0:
+			_fish_reload_timer = 0.0
+			fish_reloading = false
+			var need := FISH_MAG_SIZE - fish_in_mag
+			var take := mini(need, fish_reserve)
+			fish_in_mag += take
+			fish_reserve -= take
+			AudioManager.play_sfx("click", -2.5, 1.15, 1.25)
+			emit_fish_ammo()
+		elif emit_ui:
+			emit_fish_ammo()
+	elif _fish_auto_reload_delay > 0.0:
+		_fish_auto_reload_delay -= delta
+		if _fish_auto_reload_delay <= 0.0 and fish_in_mag <= 0 and fish_reserve > 0:
+			start_fish_reload(false)
+
 	# Blitz countdown timer
 	if selected_mode == GameMode.BLITZ:
 		blitz_time_left = maxf(0.0, blitz_time_left - delta)
@@ -1025,17 +1056,65 @@ func get_blast_radius_mult() -> float:
 
 
 func get_throw_cooldown() -> float:
-	var base := 0.28 * pow(0.89, float(get_upgrade_level("throw")))
+	var base := 0.46 * pow(0.92, float(get_upgrade_level("throw")))
 	if selected_mode == GameMode.BLITZ:
-		base *= 0.86
+		base *= 0.88
 	if fever_active:
-		base *= 0.62
+		base *= 0.78
 	var dmod := get_active_daily_modifier()
 	if not dmod.is_empty():
 		var spd := float(dmod.get("throw_speed_mult", 1.0))
 		if spd > 0.1:
 			base /= spd
-	return maxf(0.085, base)
+	return maxf(0.24, base)
+
+
+func emit_fish_ammo() -> void:
+	var prog := 0.0
+	if fish_reloading:
+		prog = clampf(1.0 - (_fish_reload_timer / FISH_RELOAD_TIME), 0.0, 1.0)
+	fish_ammo_changed.emit(fish_in_mag, FISH_MAG_SIZE, fish_reserve, fish_reloading, prog)
+
+
+func can_consume_fish() -> bool:
+	return phase == Phase.PLAYING and (not fish_reloading) and fish_in_mag > 0
+
+
+func consume_fish() -> bool:
+	if not can_consume_fish():
+		return false
+	fish_in_mag = maxi(0, fish_in_mag - 1)
+	if fish_in_mag <= 0 and fish_reserve > 0:
+		_fish_auto_reload_delay = 0.25
+	emit_fish_ammo()
+	return true
+
+
+func start_fish_reload(manual: bool = true) -> bool:
+	if phase != Phase.PLAYING or fish_reloading:
+		return false
+	if fish_in_mag >= FISH_MAG_SIZE or fish_reserve <= 0:
+		if manual and fish_reserve <= 0 and fish_in_mag <= 0:
+			AudioManager.play_sfx("click", -4.0, 0.55, 0.62)
+		return false
+	fish_reloading = true
+	_fish_reload_timer = FISH_RELOAD_TIME
+	_fish_auto_reload_delay = 0.0
+	AudioManager.play_sfx("click", -3.0, 0.78, 0.86)
+	emit_fish_ammo()
+	return true
+
+
+func add_fish_ammo(amount: int, show_popup: bool = false, world_pos: Vector3 = Vector3.ZERO) -> void:
+	if amount <= 0:
+		return
+	var prev_total := fish_in_mag + fish_reserve
+	fish_reserve = mini(FISH_RESERVE_MAX, fish_reserve + amount)
+	if fish_in_mag <= 0 and not fish_reloading and fish_reserve > 0:
+		_fish_auto_reload_delay = 0.15
+	emit_fish_ammo()
+	if show_popup and (fish_in_mag + fish_reserve) > prev_total:
+		popup_requested.emit(world_pos + Vector3(0.0, 2.8, 0.0), "+%d FISH" % amount, Color(1.0, 0.88, 0.34), false)
 
 
 func get_max_ledge_hp() -> int:
@@ -1173,7 +1252,7 @@ func start_new_run() -> void:
 	combo = 1
 	max_combo = 1
 	combo_timer = 0.0
-	combo_duration = 3.4 if selected_mode == GameMode.BLITZ else 2.8
+	combo_duration = 2.6 if selected_mode == GameMode.BLITZ else 2.1
 	max_ledge_hp = get_max_ledge_hp()
 	ledge_hp = max_ledge_hp
 	orcas_blasted = 0
@@ -1196,6 +1275,16 @@ func start_new_run() -> void:
 	_time_since_kill = 0.0
 	ultimate_charge = 0.0
 	_ultimate_ready_announced = false
+	fish_in_mag = FISH_MAG_SIZE
+	if selected_mode == GameMode.BLITZ:
+		fish_reserve = 36
+	elif selected_mode == GameMode.BOSS_RUSH:
+		fish_reserve = 32
+	else:
+		fish_reserve = FISH_INITIAL_RESERVE
+	fish_reloading = false
+	_fish_reload_timer = 0.0
+	_fish_auto_reload_delay = 0.0
 	AudioManager.set_fever_music(false)
 	AudioManager.set_cutscene_music(false)
 	AudioManager.stop_radio()
@@ -1210,6 +1299,7 @@ func start_new_run() -> void:
 	_emit_powerups()
 	fever_updated.emit(0.0, false, 0.0, FEVER_DURATION)
 	ultimate_updated.emit(0.0, false)
+	emit_fish_ammo()
 	boss_hp_changed.emit(false, "", 0, 1)
 	if selected_mode == GameMode.BLITZ:
 		blitz_time_changed.emit(blitz_time_left)
@@ -1293,6 +1383,7 @@ func activate_powerup(ptype: PowerUpType, world_pos: Vector3) -> void:
 			AudioManager.play_sfx("freeze", -0.8, 1.08, 1.18)
 			popup_requested.emit(world_pos + Vector3(0.0, 2.2, 0.0), "FREEZE GRENADE x3!", Color(0.22, 0.92, 1.0), true)
 			screen_flash_requested.emit(Color(0.22, 0.90, 1.0), 0.32)
+	add_fish_ammo(4, false)
 	_emit_powerups()
 
 
@@ -1326,9 +1417,9 @@ func register_kill(base_points: int, world_pos: Vector3, is_chain: bool = false,
 	combo_changed.emit(combo, 1.0)
 
 	# Build Fever Mode meter & Glacial Orbital Strike charge!
-	var fever_gain := 8.5 + float(mini(combo, 8)) * 2.0 + (6.0 if is_chain else 0.0)
+	var fever_gain := 6.5 + float(mini(combo, 8)) * 1.5 + (4.5 if is_chain else 0.0)
 	add_fever(fever_gain)
-	var ult_gain := (28.0 if is_boss_kill else 7.0) + (4.5 if is_chain else 0.0) + float(mini(combo, 6)) * 0.8
+	var ult_gain := (20.0 if is_boss_kill else 4.5) + (3.0 if is_chain else 0.0) + float(mini(combo, 6)) * 0.5
 	add_ultimate_charge(ult_gain)
 	add_mastery_xp(60 if is_boss_kill else 8)
 	_check_badges()
@@ -1439,7 +1530,8 @@ func set_wave_progress(w: int, remaining: int, total: int) -> void:
 
 
 func notify_wave_cleared(w: int) -> void:
-	heal_ledge(15)
+	heal_ledge(10)
+	add_fish_ammo(10, false)
 	var pearl_bonus := 8 + w * 2
 	add_pearls(pearl_bonus, Vector3.ZERO, false)
 	add_mastery_xp(35 + w * 8)

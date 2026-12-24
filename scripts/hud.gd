@@ -27,24 +27,24 @@ var _shop_return_target: String = "title"
 @onready var story_progress_lbl: Label = $RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox/StoryObjTopRow/StoryProgressLbl
 @onready var story_goal_lbl: Label = $RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox/StoryGoalLbl
 
-@onready var powerup_bar: HBoxContainer = $RootMargin/MainVBox/PowerUpBar
-@onready var triple_pill: PanelContainer = $RootMargin/MainVBox/PowerUpBar/TriplePill
-@onready var triple_label: Label = $RootMargin/MainVBox/PowerUpBar/TriplePill/TripleHBox/Label
-@onready var multi_pill: PanelContainer = $RootMargin/MainVBox/PowerUpBar/MultiPill
-@onready var multi_label: Label = $RootMargin/MainVBox/PowerUpBar/MultiPill/MultiHBox/Label
-@onready var cluster_pill: PanelContainer = $RootMargin/MainVBox/PowerUpBar/ClusterPill
-@onready var cluster_label: Label = $RootMargin/MainVBox/PowerUpBar/ClusterPill/ClusterHBox/Label
-@onready var cryo_pill: PanelContainer = $RootMargin/MainVBox/PowerUpBar/CryoPill
-@onready var cryo_label: Label = $RootMargin/MainVBox/PowerUpBar/CryoPill/CryoHBox/Label
-@onready var mega_pill: PanelContainer = $RootMargin/MainVBox/PowerUpBar/MegaPill
-@onready var mega_label: Label = $RootMargin/MainVBox/PowerUpBar/MegaPill/MegaHBox/Label
-@onready var freeze_pill: PanelContainer = $RootMargin/MainVBox/PowerUpBar/FreezePill
-@onready var freeze_label: Label = $RootMargin/MainVBox/PowerUpBar/FreezePill/FreezeHBox/Label
+@onready var powerup_bar: HBoxContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar
+@onready var triple_pill: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/TriplePill
+@onready var triple_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/TriplePill/TripleHBox/Label
+@onready var multi_pill: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MultiPill
+@onready var multi_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MultiPill/MultiHBox/Label
+@onready var cluster_pill: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/ClusterPill
+@onready var cluster_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/ClusterPill/ClusterHBox/Label
+@onready var cryo_pill: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/CryoPill
+@onready var cryo_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/CryoPill/CryoHBox/Label
+@onready var mega_pill: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MegaPill
+@onready var mega_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MegaPill/MegaHBox/Label
+@onready var freeze_pill: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/FreezePill
+@onready var freeze_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/FreezePill/FreezeHBox/Label
 
-@onready var fever_holder: CenterContainer = $RootMargin/MainVBox/FeverHolder
-@onready var fever_panel: PanelContainer = $RootMargin/MainVBox/FeverHolder/FeverPanel
-@onready var fever_label: Label = $RootMargin/MainVBox/FeverHolder/FeverPanel/FeverHBox/FeverLabel
-@onready var fever_bar: ProgressBar = $RootMargin/MainVBox/FeverHolder/FeverPanel/FeverHBox/FeverBar
+@onready var fever_holder: HBoxContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder
+@onready var fever_panel: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder/FeverPanel
+@onready var fever_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder/FeverPanel/FeverHBox/FeverLabel
+@onready var fever_bar: ProgressBar = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder/FeverPanel/FeverHBox/FeverBar
 
 @onready var boss_holder: CenterContainer = $RootMargin/MainVBox/BossBarHolder
 @onready var boss_panel: PanelContainer = $RootMargin/MainVBox/BossBarHolder/BossPanel
@@ -61,12 +61,16 @@ var _shop_return_target: String = "title"
 @onready var event_title_label: Label = $RootMargin/MainVBox/EventBannerHolder/EventPanel/EventVBox/EventTitle
 @onready var event_sub_label: Label = $RootMargin/MainVBox/EventBannerHolder/EventPanel/EventVBox/EventSub
 
-@onready var radio_panel: PanelContainer = $RootMargin/MainVBox/BottomHudRow/RadioPanel
-@onready var radio_badge: PanelContainer = $RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioBadge
-@onready var radio_badge_label: Label = $RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioBadge/RadioBadgeLabel
-@onready var radio_speaker: Label = $RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow/RadioSpeaker
-@onready var radio_role: Label = $RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow/RadioRole
-@onready var radio_line: Label = $RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioLine
+@onready var radio_panel: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel
+@onready var radio_badge: PanelContainer = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioBadge
+@onready var radio_badge_label: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioBadge/RadioBadgeLabel
+@onready var radio_speaker: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow/RadioSpeaker
+@onready var radio_role: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow/RadioRole
+@onready var radio_line: Label = $RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox/RadioLine
+@onready var ammo_panel: PanelContainer = $RootMargin/MainVBox/BottomHudRow/AmmoPanel
+@onready var ammo_label: Label = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox/AmmoLabel
+@onready var reload_bar: ProgressBar = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox/ReloadBar
+@onready var reload_btn: Button = $RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/ReloadButton
 @onready var orbital_btn: Button = $RootMargin/MainVBox/BottomHudRow/OrbitalButton
 @onready var touch_controls: HBoxContainer = $RootMargin/MainVBox/TouchControls
 @onready var btn_left: Button = $RootMargin/MainVBox/TouchControls/LeftBtn
@@ -156,17 +160,20 @@ var _shop_return_target: String = "title"
 @onready var dialogue_text: Label = $CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/DialogueText
 @onready var continue_hint: Label = $CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/ContinueHint
 
-const MAX_ACTIVE_POPUPS := 14
+const MAX_ACTIVE_POPUPS := 10
 
 var _active_popups: Array[Dictionary] = []
 var _banner_timer: float = 0.0
 var _announcer_timer: float = 0.0
 var _announcer_duration: float = 1.45
 var _fever_pulse_t: float = 0.0
+var _fever_ui_accum: float = 0.0
 var _orbital_pulse_t: float = 0.0
+var _last_orbital_ready: int = -1
 var _fever_fill_sb: StyleBoxFlat
 var _fever_panel_sb: StyleBoxFlat
 var _boss_fill_sb: StyleBoxFlat
+var _reload_fill_sb: StyleBoxFlat
 var _flash_alpha: float = 0.0
 var _flash_color: Color = Color.WHITE
 var _shop_cards: Dictionary = {}
@@ -218,6 +225,7 @@ func _ready() -> void:
 	next_chapter_btn.pressed.connect(_on_next_chapter_pressed)
 	mute_btn.pressed.connect(_on_mute_pressed)
 	orbital_btn.pressed.connect(_on_orbital_pressed)
+	reload_btn.pressed.connect(func() -> void: GameState.start_fish_reload(true))
 	title_shop_btn.pressed.connect(func() -> void: _open_shop("title"))
 	over_shop_btn.pressed.connect(func() -> void: _open_shop("gameover"))
 	shop_back_btn.pressed.connect(_close_shop)
@@ -253,9 +261,9 @@ func _ready() -> void:
 
 	touch_controls.visible = false
 	if _is_touch:
-		controls_hint.text = "Tap/drag ocean to lob fish • Tap ORBITAL STRIKE when charged!"
+		controls_hint.text = "Tap ocean to lob fish (no hold!) • Tap RELOAD when low • Tap ORBITAL STRIKE!"
 	else:
-		controls_hint.text = "Mouse to Aim • Click/Hold to Lob • A/D to Strafe • E / Space: Orbital Strike!"
+		controls_hint.text = "Click to Lob (No Hold!) • R / Right-Click: Reload • A/D: Strafe • E / Space: Orbital Strike"
 
 	# Connect GameState signals
 	GameState.score_changed.connect(_on_score_changed)
@@ -287,6 +295,7 @@ func _ready() -> void:
 	GameState.story_progress_changed.connect(_refresh_story_cards)
 	GameState.story_objective_changed.connect(_on_story_objective_changed)
 	GameState.story_banter_requested.connect(_on_story_banter)
+	GameState.fish_ammo_changed.connect(_on_fish_ammo_changed)
 
 	# Initial UI state
 	_reset_gameplay_hud()
@@ -364,6 +373,7 @@ func hide_cutscene() -> void:
 		story_objective_holder.visible = (GameState.selected_mode == GameState.GameMode.STORY)
 		fever_holder.visible = true
 		boss_holder.visible = _boss_active
+		ammo_panel.visible = true
 		orbital_btn.visible = true
 		touch_controls.visible = _is_touch
 
@@ -881,16 +891,35 @@ func _apply_theme_styles() -> void:
 	fever_bar.add_theme_stylebox_override("background", fv_bg)
 	fever_bar.add_theme_stylebox_override("fill", _fever_fill_sb)
 
-	# Orbital Strike HUD Button
-	_style_button(orbital_btn, Color(0.08, 0.20, 0.36, 0.88), Color(0.14, 0.42, 0.64), Color(0.06, 0.16, 0.28), Color(0.35, 0.86, 1.0), 19 if not _is_touch else 24)
-	orbital_btn.custom_minimum_size = Vector2(230, 48 if not _is_touch else 64)
+	# Fish Ammo & Reload Panel
+	ammo_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.14, 0.28, 0.90), Color(0.42, 0.88, 1.0, 0.92), 14, 2))
+	ammo_label.add_theme_font_override("font", _display_font)
+	ammo_label.add_theme_font_size_override("font_size", 19 if not _is_touch else 23)
+	ammo_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	ammo_label.add_theme_color_override("font_outline_color", Color(0.03, 0.08, 0.18, 0.95))
+	ammo_label.add_theme_constant_override("outline_size", 3)
+	var rl_bg := StyleBoxFlat.new()
+	rl_bg.bg_color = Color(0.04, 0.08, 0.16, 0.94)
+	rl_bg.set_corner_radius_all(5)
+	_reload_fill_sb = StyleBoxFlat.new()
+	_reload_fill_sb.bg_color = Color(0.32, 0.92, 1.0)
+	_reload_fill_sb.set_corner_radius_all(5)
+	reload_bar.add_theme_stylebox_override("background", rl_bg)
+	reload_bar.add_theme_stylebox_override("fill", _reload_fill_sb)
+	_style_button(reload_btn, Color(0.16, 0.42, 0.64), Color(0.24, 0.56, 0.84), Color(0.10, 0.28, 0.44), Color(0.48, 0.92, 1.0), 15 if not _is_touch else 19)
+	reload_btn.custom_minimum_size = Vector2(110 if not _is_touch else 128, 36 if not _is_touch else 50)
 
-	# Punchy Arcade Announcer Callout
+	# Orbital Strike HUD Button
+	_last_orbital_ready = -1
+	_style_button(orbital_btn, Color(0.08, 0.20, 0.36, 0.88), Color(0.14, 0.42, 0.64), Color(0.06, 0.16, 0.28), Color(0.35, 0.86, 1.0), 19 if not _is_touch else 24)
+	orbital_btn.custom_minimum_size = Vector2(215, 48 if not _is_touch else 64)
+
+	# Punchy Arcade Announcer Callout (compact so top-center stays clean)
 	announcer_label.add_theme_font_override("font", _display_font)
-	announcer_label.add_theme_font_size_override("font_size", 46 if not _is_touch else 50)
+	announcer_label.add_theme_font_size_override("font_size", 36 if not _is_touch else 42)
 	announcer_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.22))
 	announcer_label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.14, 0.98))
-	announcer_label.add_theme_constant_override("outline_size", 8)
+	announcer_label.add_theme_constant_override("outline_size", 7)
 
 	# Boss bar
 	boss_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.24, 0.04, 0.08, 0.92), Color(1.0, 0.28, 0.22), 14, 3))
@@ -935,13 +964,13 @@ func _apply_theme_styles() -> void:
 	combo_bar.add_theme_stylebox_override("fill", cb_fill)
 
 	# Event / Wave Banner
-	event_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.12, 0.24, 0.90), Color(0.45, 0.92, 1.0), 18, 3))
+	event_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.12, 0.24, 0.90), Color(0.45, 0.92, 1.0), 16, 3))
 	event_title_label.add_theme_font_override("font", _display_font)
-	event_title_label.add_theme_font_size_override("font_size", 34)
+	event_title_label.add_theme_font_size_override("font_size", 28)
 	event_title_label.add_theme_color_override("font_outline_color", Color(0.04, 0.08, 0.18, 0.95))
-	event_title_label.add_theme_constant_override("outline_size", 5)
+	event_title_label.add_theme_constant_override("outline_size", 4)
 	event_sub_label.add_theme_font_override("font", _body_font)
-	event_sub_label.add_theme_font_size_override("font_size", 17)
+	event_sub_label.add_theme_font_size_override("font_size", 15)
 	event_sub_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 
 	# Mute & Touch buttons
@@ -1322,6 +1351,7 @@ func _reset_gameplay_hud() -> void:
 	_radio_timer = 0.0
 	_radio_priority = 0
 	_radio_queue.clear()
+	ammo_panel.visible = false
 	orbital_btn.visible = false
 	touch_controls.visible = false
 	cutscene_overlay.visible = false
@@ -1384,6 +1414,7 @@ func _on_game_started() -> void:
 	if GameState.selected_mode != GameState.GameMode.STORY:
 		hud_bar.visible = true
 		fever_holder.visible = true
+		ammo_panel.visible = true
 		orbital_btn.visible = true
 		touch_controls.visible = _is_touch
 	var world_name: String = str(GameState.WORLD_NAMES.get(GameState.selected_world, "Antarctic Ledge"))
@@ -1573,15 +1604,47 @@ func _on_fever_updated(meter: float, active: bool, time_left: float, _max_time: 
 			_fever_panel_sb.border_color = Color(1.0, 0.68, 0.16, 0.90)
 
 
+func _on_fish_ammo_changed(in_mag: int, mag_size: int, reserve: int, reloading: bool, reload_progress: float) -> void:
+	ammo_panel.visible = GameState.phase == GameState.Phase.PLAYING
+	if reloading:
+		ammo_label.text = "RELOADING...  (+%d)" % reserve
+		ammo_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.24))
+		reload_bar.value = clampf(reload_progress * 100.0, 0.0, 100.0)
+		if _reload_fill_sb != null:
+			_reload_fill_sb.bg_color = Color(1.0, 0.78, 0.16)
+		reload_btn.disabled = true
+	else:
+		ammo_label.text = "%d / %d  (+%d)" % [in_mag, mag_size, reserve]
+		reload_bar.value = (float(in_mag) / float(maxi(mag_size, 1))) * 100.0
+		if in_mag <= 0 and reserve <= 0:
+			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.30, 0.26))
+			if _reload_fill_sb != null:
+				_reload_fill_sb.bg_color = Color(1.0, 0.24, 0.22)
+		elif in_mag <= 1:
+			ammo_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.20))
+			if _reload_fill_sb != null:
+				_reload_fill_sb.bg_color = Color(1.0, 0.56, 0.16)
+		else:
+			ammo_label.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+			if _reload_fill_sb != null:
+				_reload_fill_sb.bg_color = Color(0.32, 0.92, 1.0)
+		reload_btn.disabled = (in_mag >= mag_size or reserve <= 0)
+
+
 func _on_ultimate_updated(charge: float, ready: bool) -> void:
 	orbital_btn.visible = GameState.phase == GameState.Phase.PLAYING
 	orbital_btn.disabled = not ready
+	var ready_int := 1 if ready else 0
 	if ready:
 		orbital_btn.text = "ORBITAL STRIKE! [E]" if not _is_touch else "ORBITAL STRIKE!"
-		_style_button(orbital_btn, Color(0.10, 0.62, 0.88), Color(0.20, 0.78, 1.0), Color(0.08, 0.46, 0.68), Color(1.0, 0.92, 0.28), 19 if not _is_touch else 24)
+		if _last_orbital_ready != ready_int:
+			_last_orbital_ready = ready_int
+			_style_button(orbital_btn, Color(0.10, 0.62, 0.88), Color(0.20, 0.78, 1.0), Color(0.08, 0.46, 0.68), Color(1.0, 0.92, 0.28), 19 if not _is_touch else 24)
 	else:
 		orbital_btn.text = "ORBITAL %d%%" % int(round(charge))
-		_style_button(orbital_btn, Color(0.08, 0.18, 0.32, 0.84), Color(0.12, 0.24, 0.40), Color(0.06, 0.14, 0.26), Color(0.32, 0.64, 0.84, 0.7), 18 if not _is_touch else 22)
+		if _last_orbital_ready != ready_int:
+			_last_orbital_ready = ready_int
+			_style_button(orbital_btn, Color(0.08, 0.18, 0.32, 0.84), Color(0.12, 0.24, 0.40), Color(0.06, 0.14, 0.26), Color(0.32, 0.64, 0.84, 0.7), 18 if not _is_touch else 22)
 
 
 func _on_announcer_callout(text: String, color: Color) -> void:
@@ -1621,9 +1684,9 @@ func _on_wave_cleared(w: int) -> void:
 	if GameState.phase != GameState.Phase.PLAYING:
 		return
 	if GameState.selected_mode == GameState.GameMode.STORY:
-		_show_banner("ACT %d CLEARED!" % w, "+15 ICE REPAIR • PREPARING NEXT STORY BEAT!", Color(0.32, 1.0, 0.62))
+		_show_banner("ACT %d CLEARED!" % w, "+10 ICE & +10 FISH! PREPARING NEXT ACT!", Color(0.32, 1.0, 0.62))
 	else:
-		_show_banner("WAVE %d CLEARED!" % w, "+15 ICE REPAIR & PEARL BONUS!", Color(0.32, 1.0, 0.62))
+		_show_banner("WAVE %d CLEARED!" % w, "+10 ICE, +10 FISH & PEARL BONUS!", Color(0.32, 1.0, 0.62))
 
 
 func _on_event_banner(title: String, subtitle: String, color: Color) -> void:
@@ -1752,16 +1815,19 @@ func _process(delta: float) -> void:
 		var chars := mini(_cutscene_full_text.length(), int(_cutscene_char_f))
 		dialogue_text.text = _cutscene_full_text.substr(0, chars)
 
-	# Fever Mode pulsing hype glow
+	# Fever Mode pulsing hype glow (throttled theme override ~15 Hz)
 	if GameState.fever_active and fever_holder.visible:
 		_fever_pulse_t += delta * 10.0
+		_fever_ui_accum += delta
 		var w := 0.5 + 0.5 * sin(_fever_pulse_t)
 		var col := Color(1.0, 0.88, 0.16).lerp(Color(1.0, 0.24, 0.86), w)
 		if _fever_fill_sb != null:
 			_fever_fill_sb.bg_color = col
 		if _fever_panel_sb != null:
 			_fever_panel_sb.border_color = col
-		fever_label.add_theme_color_override("font_color", col.lightened(0.2))
+		if _fever_ui_accum >= 0.066:
+			_fever_ui_accum = 0.0
+			fever_label.add_theme_color_override("font_color", col.lightened(0.2))
 
 	# Orbital Strike Ready pulse
 	if orbital_btn.visible and not orbital_btn.disabled:
@@ -1796,6 +1862,7 @@ func _process(delta: float) -> void:
 			_active_popups.remove_at(i)
 		else:
 			lbl.position.y -= 60.0 * delta
-			lbl.scale = lbl.scale.lerp(Vector2.ONE, clampf(delta * 12.0, 0.0, 1.0))
+			if absf(lbl.scale.x - 1.0) >= 0.01:
+				lbl.scale = lbl.scale.lerp(Vector2.ONE, clampf(delta * 12.0, 0.0, 1.0))
 			var u := age / dur
 			lbl.modulate.a = clampf(1.0 - u * u, 0.0, 1.0)

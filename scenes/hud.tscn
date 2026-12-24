@@ -226,192 +226,20 @@ mouse_filter = 2
 text = "Repel the Orca scouts approaching the nursery ledge!"
 horizontal_alignment = 1
 
-[node name="PowerUpBar" type="HBoxContainer" parent="RootMargin/MainVBox"]
-visible = false
-layout_mode = 2
-alignment = 1
-mouse_filter = 2
-theme_override_constants/separation = 10
-
-[node name="TriplePill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="TripleHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/TriplePill"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/TriplePill/TripleHBox"]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("7")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/TriplePill/TripleHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "TRIPLE FISH 8.0s"
-
-[node name="MultiPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="MultiHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/MultiPill"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/MultiPill/MultiHBox"]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("7")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/MultiPill/MultiHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "MULTI-THROW 8.0s"
-
-[node name="ClusterPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="ClusterHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/ClusterPill"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/ClusterPill/ClusterHBox"]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/ClusterPill/ClusterHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "CLUSTER FISH 9.0s"
-
-[node name="CryoPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="CryoHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/CryoPill"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/CryoPill/CryoHBox"]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("4")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/CryoPill/CryoHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "CRYO FREEZE 6.0s"
-
-[node name="MegaPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="MegaHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/MegaPill"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/MegaPill/MegaHBox"]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("2")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/MegaPill/MegaHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "MEGA BOMB x2"
-
-[node name="FreezePill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="FreezeHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/FreezePill"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/FreezePill/FreezeHBox"]
-custom_minimum_size = Vector2(22, 22)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("4")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/FreezePill/FreezeHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "FREEZE x3"
-
-[node name="FeverHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
-visible = false
-layout_mode = 2
-mouse_filter = 2
-
-[node name="FeverPanel" type="PanelContainer" parent="RootMargin/MainVBox/FeverHolder"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="FeverHBox" type="HBoxContainer" parent="RootMargin/MainVBox/FeverHolder/FeverPanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 10
-
-[node name="FeverLabel" type="Label" parent="RootMargin/MainVBox/FeverHolder/FeverPanel/FeverHBox"]
-layout_mode = 2
-mouse_filter = 2
-text = "FEVER"
-
-[node name="FeverBar" type="ProgressBar" parent="RootMargin/MainVBox/FeverHolder/FeverPanel/FeverHBox"]
-custom_minimum_size = Vector2(210, 16)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-value = 0.0
-show_percentage = false
-
 [node name="BossBarHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 
 [node name="BossPanel" type="PanelContainer" parent="RootMargin/MainVBox/BossBarHolder"]
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 mouse_filter = 2
 
 [node name="BossVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BossBarHolder/BossPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="BossName" type="Label" parent="RootMargin/MainVBox/BossBarHolder/BossPanel/BossVBox"]
 layout_mode = 2
@@ -420,29 +248,30 @@ text = "MEGA-ORCA"
 horizontal_alignment = 1
 
 [node name="BossHpBar" type="ProgressBar" parent="RootMargin/MainVBox/BossBarHolder/BossPanel/BossVBox"]
-custom_minimum_size = Vector2(380, 18)
+custom_minimum_size = Vector2(320, 14)
 layout_mode = 2
 mouse_filter = 2
 value = 100.0
 show_percentage = false
 
-[node name="ComboHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+[node name="ComboHolder" type="HBoxContainer" parent="RootMargin/MainVBox"]
 layout_mode = 2
 mouse_filter = 2
+alignment = 2
 
 [node name="ComboBox" type="VBoxContainer" parent="RootMargin/MainVBox/ComboHolder"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 2
 
 [node name="ComboLabel" type="Label" parent="RootMargin/MainVBox/ComboHolder/ComboBox"]
 layout_mode = 2
 mouse_filter = 2
 text = "COMBO x2!"
-horizontal_alignment = 1
+horizontal_alignment = 2
 
 [node name="ComboBar" type="ProgressBar" parent="RootMargin/MainVBox/ComboHolder/ComboBox"]
-custom_minimum_size = Vector2(180, 10)
+custom_minimum_size = Vector2(150, 8)
 layout_mode = 2
 mouse_filter = 2
 value = 100.0
@@ -495,53 +324,230 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="RadioPanel" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow"]
+[node name="BottomLeftVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomHudRow"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PowerUpBar" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TriplePill" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TripleHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/TriplePill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/TriplePill/TripleHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/TriplePill/TripleHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "TRIPLE FISH 8.0s"
+
+[node name="MultiPill" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MultiHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MultiPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MultiPill/MultiHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MultiPill/MultiHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "MULTI-THROW 8.0s"
+
+[node name="ClusterPill" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ClusterHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/ClusterPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/ClusterPill/ClusterHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/ClusterPill/ClusterHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "CLUSTER FISH 9.0s"
+
+[node name="CryoPill" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CryoHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/CryoPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/CryoPill/CryoHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/CryoPill/CryoHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "CRYO FREEZE 6.0s"
+
+[node name="MegaPill" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MegaHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MegaPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MegaPill/MegaHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/MegaPill/MegaHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "MEGA BOMB x2"
+
+[node name="FreezePill" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FreezeHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/FreezePill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/FreezePill/FreezeHBox"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/PowerUpBar/FreezePill/FreezeHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "FREEZE x3"
+
+[node name="FeverHolder" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FeverPanel" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FeverHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder/FeverPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="FeverLabel" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder/FeverPanel/FeverHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "FEVER"
+
+[node name="FeverBar" type="ProgressBar" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/FeverHolder/FeverPanel/FeverHBox"]
+custom_minimum_size = Vector2(150, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+value = 0.0
+show_percentage = false
+
+[node name="RadioPanel" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox"]
 visible = false
 custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
 size_flags_vertical = 8
 mouse_filter = 2
 
-[node name="RadioHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel"]
+[node name="RadioHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="RadioBadge" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox"]
+[node name="RadioBadge" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox"]
 custom_minimum_size = Vector2(54, 54)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="RadioBadgeLabel" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioBadge"]
+[node name="RadioBadgeLabel" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioBadge"]
 layout_mode = 2
 mouse_filter = 2
 text = "PPN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="RadioTextVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox"]
+[node name="RadioTextVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 2
 
-[node name="RadioHeaderRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox"]
+[node name="RadioHeaderRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="RadioSpeaker" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow"]
+[node name="RadioSpeaker" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow"]
 layout_mode = 2
 mouse_filter = 2
 text = "SCOUT PIPPIN"
 
-[node name="RadioRole" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow"]
+[node name="RadioRole" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow"]
 layout_mode = 2
 mouse_filter = 2
 text = "LOOKOUT"
 
-[node name="RadioLine" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox"]
+[node name="RadioLine" type="Label" parent="RootMargin/MainVBox/BottomHudRow/BottomLeftVBox/RadioPanel/RadioHBox/RadioTextVBox"]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 mouse_filter = 2
@@ -552,6 +558,50 @@ autowrap_mode = 3
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
+
+[node name="AmmoPanel" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="AmmoHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="AmmoFishIcon" type="TextureRect" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="AmmoVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="AmmoLabel" type="Label" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "6 / 6  (+20)"
+
+[node name="ReloadBar" type="ProgressBar" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox/AmmoVBox"]
+custom_minimum_size = Vector2(126, 8)
+layout_mode = 2
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="ReloadButton" type="Button" parent="RootMargin/MainVBox/BottomHudRow/AmmoPanel/AmmoHBox"]
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+text = "RELOAD [R]"
 
 [node name="OrbitalButton" type="Button" parent="RootMargin/MainVBox/BottomHudRow"]
 visible = false
@@ -745,7 +795,7 @@ text = "START BLASTING!"
 
 [node name="ControlsHint" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
 layout_mode = 2
-text = "Aim with Mouse • Click/Hold to Lob • A/D to Strafe • E / Space: Orbital Strike"
+text = "Click to Lob (No Hold!) • R / Right-Click: Reload • A/D: Strafe • E / Space: Orbital Strike"
 horizontal_alignment = 1
 autowrap_mode = 3
 

@@ -13,12 +13,13 @@ const ORCA_SCRIPT: GDScript = preload("res://scripts/orca_enemy.gd")
 const WORLD_FEATURE_SCRIPT: GDScript = preload("res://scripts/world_feature.gd")
 const STORY_COMPANION_SCRIPT: GDScript = preload("res://scripts/story_companion.gd")
 
-const MAX_ACTIVE_EXPLOSIONS := 6
-const AMBIENT_MOTE_COUNT := 20
+const MAX_ACTIVE_EXPLOSIONS := 5
+const AMBIENT_MOTE_COUNT := 16
+const ARC_DOT_COUNT := 12
 
-@export var aim_min_z: float = -40.0
-@export var aim_max_z: float = -3.4
-@export var aim_limit_x: float = 16.5
+@export var aim_min_z: float = -56.0
+@export var aim_max_z: float = -3.8
+@export var aim_limit_x: float = 24.0
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var sun_light: DirectionalLight3D = $SunLight
@@ -32,11 +33,11 @@ const AMBIENT_MOTE_COUNT := 20
 @onready var reticle_ring: MeshInstance3D = $TargetReticle
 @onready var hud: CanvasLayer = $HUD
 
-var _aim_world_pos: Vector3 = Vector3(0.0, 0.2, -16.0)
-var _arc_dots: Array[MeshInstance3D] = []
+var _aim_world_pos: Vector3 = Vector3(0.0, 0.2, -22.0)
+var _arc_mm_inst: MultiMeshInstance3D
+var _arc_dot_scales: PackedFloat32Array = PackedFloat32Array()
 var _arc_dot_mat: StandardMaterial3D
 var _reticle_mat: StandardMaterial3D
-var _is_holding_fire: bool = false
 var _active_touch_id: int = -1
 var _last_reticle_mode: int = -1
 
@@ -45,8 +46,8 @@ var _shake_trauma: float = 0.0
 var _shake_time: float = 0.0
 var _fov_kick: float = 0.0
 var _zoom_punch: float = 0.0
-var _base_cam_pos: Vector3 = Vector3(0.0, 8.2, 9.6)
-var _base_fov: float = 56.0
+var _base_cam_pos: Vector3 = Vector3(0.0, 11.4, 13.6)
+var _base_fov: float = 60.0
 var _hitstop_end_usec: int = 0
 var _hitstop_active: bool = false
 
@@ -54,9 +55,9 @@ var _hitstop_active: bool = false
 var _cutscene_active: bool = false
 var _cutscene_beats: Array[Dictionary] = []
 var _cutscene_idx: int = 0
-var _cutscene_cam_pos: Vector3 = Vector3(0.0, 8.2, 9.6)
-var _cutscene_cam_look: Vector3 = Vector3(0.0, 1.0, -16.0)
-var _cutscene_fov: float = 52.0
+var _cutscene_cam_pos: Vector3 = Vector3(0.0, 11.4, 13.6)
+var _cutscene_cam_look: Vector3 = Vector3(0.0, 1.0, -22.0)
+var _cutscene_fov: float = 54.0
 var _cutscene_auto_timer: float = 0.0
 var _cutscene_on_finish: Callable
 var _boss_intro_shown_this_wave: bool = false
@@ -98,6 +99,7 @@ var _mote_phase: PackedFloat32Array = PackedFloat32Array()
 var _mote_drift: PackedFloat32Array = PackedFloat32Array()
 var _mote_scale: PackedFloat32Array = PackedFloat32Array()
 var _mote_rot: PackedFloat32Array = PackedFloat32Array()
+var _mote_accum: float = 0.0
 var _icebergs: Array[Node3D] = []
 
 
@@ -147,10 +149,10 @@ func _exit_tree() -> void:
 
 func _build_arc_preview() -> void:
 	var dot_mesh := SphereMesh.new()
-	dot_mesh.radius = 0.19
-	dot_mesh.height = 0.38
-	dot_mesh.radial_segments = 8
-	dot_mesh.rings = 5
+	dot_mesh.radius = 0.22
+	dot_mesh.height = 0.44
+	dot_mesh.radial_segments = 6
+	dot_mesh.rings = 4
 
 	_arc_dot_mat = StandardMaterial3D.new()
 	_arc_dot_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -158,15 +160,23 @@ func _build_arc_preview() -> void:
 	_arc_dot_mat.albedo_color = Color(1.0, 0.92, 0.14)
 	dot_mesh.material = _arc_dot_mat
 
-	for i in range(16):
-		var m := MeshInstance3D.new()
-		m.mesh = dot_mesh
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var t := float(i) / 15.0
-		var s := lerpf(0.70, 1.25, sin(t * PI))
-		m.scale = Vector3(s, s, s)
-		arc_preview_root.add_child(m)
-		_arc_dots.append(m)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = dot_mesh
+	mm.instance_count = ARC_DOT_COUNT
+
+	_arc_mm_inst = MultiMeshInstance3D.new()
+	_arc_mm_inst.name = "ArcPreviewMM"
+	_arc_mm_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arc_mm_inst.multimesh = mm
+	_arc_mm_inst.material_override = _arc_dot_mat
+	arc_preview_root.add_child(_arc_mm_inst)
+
+	_arc_dot_scales.resize(ARC_DOT_COUNT)
+	for i in range(ARC_DOT_COUNT):
+		var t := float(i) / float(ARC_DOT_COUNT - 1)
+		_arc_dot_scales[i] = lerpf(0.72, 1.30, sin(t * PI))
+		mm.set_instance_transform(i, Transform3D.IDENTITY)
 
 
 func _setup_reticle() -> void:
@@ -215,7 +225,7 @@ func _build_ambient_particles() -> void:
 	_mote_rot.resize(AMBIENT_MOTE_COUNT)
 
 	for i in range(AMBIENT_MOTE_COUNT):
-		_mote_pos[i] = Vector3(randf_range(-24.0, 24.0), randf_range(0.8, 16.0), randf_range(-44.0, 4.0))
+		_mote_pos[i] = Vector3(randf_range(-34.0, 34.0), randf_range(0.8, 17.0), randf_range(-58.0, 6.0))
 		_mote_speed[i] = randf_range(1.4, 3.6)
 		_mote_phase[i] = randf() * TAU
 		_mote_drift[i] = randf_range(0.6, 1.8)
@@ -432,7 +442,6 @@ func start_cutscene(beats: Array[Dictionary], on_finish: Callable) -> void:
 	_cutscene_beats = beats
 	_cutscene_idx = 0
 	_cutscene_on_finish = on_finish
-	_is_holding_fire = false
 	_active_touch_id = -1
 	GameState.phase = GameState.Phase.CUTSCENE
 	arc_preview_root.visible = false
@@ -554,12 +563,11 @@ func _on_game_started() -> void:
 	if penguin != null:
 		penguin.position = Vector3(0.0, 2.6, 0.2)
 		penguin.touch_strafe_dir = 0.0
-	_aim_world_pos = Vector3(0.0, 0.2, -16.0)
-	_is_holding_fire = false
+	_aim_world_pos = Vector3(0.0, 0.2, -22.0)
 	_active_touch_id = -1
 	_wave_transition_timer = 0.0
 	_mine_spawn_timer = 3.2
-	_crate_spawn_timer = 6.0
+	_crate_spawn_timer = 9.0
 	_event_timer = 13.0
 
 	_apply_world_theme(int(GameState.selected_world))
@@ -597,7 +605,6 @@ func _on_game_over() -> void:
 	_hitstop_active = false
 	_cutscene_active = false
 	_clear_cutscene_borealis()
-	_is_holding_fire = false
 	_active_touch_id = -1
 	arc_preview_root.visible = false
 	reticle_ring.visible = false
@@ -619,7 +626,6 @@ func _on_returned_to_title() -> void:
 	_story_active_lighting = "default"
 	_boss_intro_shown_this_wave = false
 	_wave_transition_timer = 0.0
-	_is_holding_fire = false
 	_active_touch_id = -1
 	_zoom_punch = 0.0
 	_fov_kick = 0.0
@@ -651,14 +657,14 @@ func _spawn_story_companions(ch_data: Dictionary) -> void:
 		if cid == "barnaby":
 			var b: Node3D = STORY_COMPANION_SCENE.instantiate()
 			entities_root.add_child(b)
-			b.configure(STORY_COMPANION_SCRIPT.CompanionRole.BARNABY, Vector3(-7.1, 2.6, 0.35))
+			b.configure(STORY_COMPANION_SCRIPT.CompanionRole.BARNABY, Vector3(-10.2, 2.6, 0.35))
 			b.crate_toss_started.connect(_on_companion_crate_toss_started)
 			b.crate_toss_landed.connect(_on_companion_crate_toss_landed)
 			_story_barnaby = b
 		elif cid == "pippin":
 			var p: Node3D = STORY_COMPANION_SCENE.instantiate()
 			entities_root.add_child(p)
-			p.configure(STORY_COMPANION_SCRIPT.CompanionRole.PIPPIN, Vector3(7.1, 2.6, 0.35))
+			p.configure(STORY_COMPANION_SCRIPT.CompanionRole.PIPPIN, Vector3(10.2, 2.6, 0.35))
 			p.crate_toss_started.connect(_on_companion_crate_toss_started)
 			p.crate_toss_landed.connect(_on_companion_crate_toss_landed)
 			_story_pippin = p
@@ -738,8 +744,8 @@ func _spawn_world_features() -> void:
 	match GameState.selected_world:
 		GameState.WorldId.ANTARCTIC:
 			var positions: Array[Vector3] = [
-				Vector3(-7.5, 0.05, -14.5),
-				Vector3(8.0, 0.05, -23.0),
+				Vector3(-11.0, 0.05, -18.0),
+				Vector3(12.0, 0.05, -30.0),
 			]
 			for p: Vector3 in positions:
 				var f: Node3D = WORLD_FEATURE_SCENE.instantiate()
@@ -747,9 +753,9 @@ func _spawn_world_features() -> void:
 				f.configure(WORLD_FEATURE_SCRIPT.FeatureType.ICE_FLOE, p)
 		GameState.WorldId.VOLCANIC:
 			var positions: Array[Vector3] = [
-				Vector3(-8.5, 0.05, -15.5),
-				Vector3(0.5, 0.05, -24.5),
-				Vector3(9.0, 0.05, -16.5),
+				Vector3(-12.5, 0.05, -20.0),
+				Vector3(0.5, 0.05, -34.0),
+				Vector3(13.0, 0.05, -22.0),
 			]
 			for p: Vector3 in positions:
 				var f: Node3D = WORLD_FEATURE_SCENE.instantiate()
@@ -758,11 +764,11 @@ func _spawn_world_features() -> void:
 				f.vent_erupted.connect(_on_magma_vent_erupted)
 		GameState.WorldId.NEON_ABYSS:
 			var positions: Array[Vector3] = [
-				Vector3(-8.0, 0.05, -17.5),
-				Vector3(8.0, 0.05, -20.5),
+				Vector3(-12.0, 0.05, -23.0),
+				Vector3(12.0, 0.05, -27.0),
 			]
 			if GameState.selected_mode == GameState.GameMode.STORY and GameState.story_chapter == 4:
-				positions.append(Vector3(0.0, 0.05, -25.0))
+				positions.append(Vector3(0.0, 0.05, -35.0))
 			for p: Vector3 in positions:
 				var f: Node3D = WORLD_FEATURE_SCENE.instantiate()
 				entities_root.add_child(f)
@@ -780,8 +786,8 @@ func _spawn_wave_seals(count: int = 3) -> void:
 	for i in range(count):
 		var seal: Node3D = BABY_SEAL_SCENE.instantiate()
 		entities_root.add_child(seal)
-		var sx := -6.5 + float(i) * 6.5 + randf_range(-1.0, 1.0)
-		var sz := randf_range(-8.4, -6.8)
+		var sx := -9.5 + float(i) * 9.5 + randf_range(-1.2, 1.2)
+		var sz := randf_range(-10.2, -8.2)
 		var sname := StoryData.SEAL_NAMES[i % StoryData.SEAL_NAMES.size()] if is_story else ""
 		seal.configure(Vector3(sx, 0.14, sz), sname)
 		seal.seal_scared.connect(_on_seal_scared)
@@ -868,20 +874,20 @@ func _start_wave(wave_num: int) -> void:
 		_begin_story_stage(wave_num)
 		return
 
-	var total := 6 + wave_num * 3
+	var total := 8 + wave_num * 4
 	var has_mutant_boss := false
 	var has_mega_boss := false
 
 	if is_boss_rush:
-		total = 5 + wave_num * 2
+		total = 7 + wave_num * 3
 		has_mutant_boss = (wave_num % 2 == 1)
 		has_mega_boss = not has_mutant_boss
 	elif is_endless:
-		total = 7 + wave_num * 3 + int(wave_num / 3) * 2
+		total = 10 + wave_num * 4 + int(wave_num / 2) * 3
 		has_mutant_boss = (wave_num % 5 == 0)
 		has_mega_boss = (not has_mutant_boss) and (wave_num % 3 == 0)
 	elif is_daily:
-		total = 7 + wave_num * 3
+		total = 9 + wave_num * 4
 		if not dmod.is_empty() and bool(dmod.get("giant_bosses", false)):
 			has_mutant_boss = (wave_num % 2 == 0)
 			has_mega_boss = (not has_mutant_boss) and (wave_num >= 3)
@@ -890,7 +896,7 @@ func _start_wave(wave_num: int) -> void:
 			has_mega_boss = (not has_mutant_boss) and (wave_num % 3 == 0)
 	else:
 		# Classic Waves
-		total = 6 + wave_num * 3
+		total = 8 + wave_num * 4
 		has_mutant_boss = (wave_num % 5 == 0)
 		has_mega_boss = (not has_mutant_boss) and (wave_num % 3 == 0)
 
@@ -898,16 +904,16 @@ func _start_wave(wave_num: int) -> void:
 		total += 1
 
 	_wave_total_orcas = total
-	var min_interval := 0.34 if is_endless else 0.48
-	_spawn_interval = maxf(min_interval, 1.56 - float(wave_num - 1) * (0.14 if is_endless else 0.13))
-	_spawn_timer = 0.45
+	var min_interval := 0.30 if is_endless else 0.40
+	_spawn_interval = maxf(min_interval, 1.24 - float(wave_num - 1) * 0.14)
+	_spawn_timer = 0.40
 
 	var escort_count := total - (1 if (has_mutant_boss or has_mega_boss) else 0)
 	for i in range(escort_count):
 		var r := randf()
-		if wave_num >= 3 and r < minf(0.18 + float(wave_num - 2) * 0.04, 0.36):
+		if wave_num >= 2 and r < minf(0.22 + float(wave_num - 2) * 0.05, 0.42):
 			_wave_spawn_queue.append(ORCA_SCRIPT.OrcaKind.BULL)
-		elif wave_num >= 2 and r < minf(0.48 + float(wave_num - 1) * 0.05, 0.68):
+		elif r < minf(0.25 + float(wave_num - 1) * 0.06, 0.72):
 			_wave_spawn_queue.append(ORCA_SCRIPT.OrcaKind.DART)
 		else:
 			_wave_spawn_queue.append(ORCA_SCRIPT.OrcaKind.STANDARD)
@@ -979,8 +985,8 @@ func _begin_story_stage(wave_num: int) -> void:
 	var drops_raw: Array = stage.get("supply_drops", [])
 	for d_idx in range(drops_raw.size()):
 		var ptype := int(drops_raw[d_idx])
-		var drop_x := -5.5 + float(d_idx) * 11.0 if drops_raw.size() > 1 else randf_range(-5.0, 5.0)
-		var drop_z := randf_range(-16.5, -12.0)
+		var drop_x := -8.0 + float(d_idx) * 16.0 if drops_raw.size() > 1 else randf_range(-8.0, 8.0)
+		var drop_z := randf_range(-22.0, -14.0)
 		_spawn_specific_powerup_crate(ptype, Vector3(drop_x, 0.15, drop_z))
 
 	var fever_boost := float(stage.get("fever_boost", 0.0))
@@ -1042,33 +1048,38 @@ func _unhandled_input(event: InputEvent) -> void:
 	if GameState.phase != GameState.Phase.PLAYING:
 		return
 
-	# Ultimate Ability: Press E or SPACE (when 100% charged) to unleash Glacial Orbital Strike!
+	# Reload & Ultimate hotkeys
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E or event.keycode == KEY_Q:
 			if GameState.try_trigger_ultimate():
 				return
-		elif event.keycode == KEY_SPACE and GameState.is_ultimate_ready():
-			if GameState.try_trigger_ultimate():
+		elif event.keycode == KEY_SPACE:
+			if GameState.is_ultimate_ready() and GameState.try_trigger_ultimate():
 				return
+			_fire_grenade()
+			return
+	if event.is_action_pressed("reload_fish") and not event.is_echo():
+		GameState.start_fish_reload(true)
+		return
+	if event.is_action_pressed("throw_grenade") and not event.is_echo():
+		if not (event is InputEventKey and event.keycode == KEY_SPACE):
+			_fire_grenade()
+			return
 
 	if event is InputEventMouseMotion:
 		_update_aim_from_screen(event.position)
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			_update_aim_from_screen(event.position)
-			if event.pressed:
-				_is_holding_fire = true
-				_fire_grenade()
-			else:
-				_is_holding_fire = false
+			_fire_grenade()
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			GameState.start_fish_reload(true)
 	elif event is InputEventScreenTouch:
 		if event.pressed and _active_touch_id == -1:
 			_active_touch_id = event.index
 			_update_aim_from_screen(event.position)
 			_fire_grenade()
 		elif not event.pressed and event.index == _active_touch_id:
-			_update_aim_from_screen(event.position)
-			_fire_grenade()
 			_active_touch_id = -1
 	elif event is InputEventScreenDrag:
 		if event.index == _active_touch_id:
@@ -1120,9 +1131,6 @@ func _process(delta: float) -> void:
 	if _banter_low_hp_cd > 0.0:
 		_banter_low_hp_cd = maxf(0.0, _banter_low_hp_cd - delta)
 
-	if _is_holding_fire or Input.is_action_pressed("throw_grenade"):
-		_fire_grenade()
-
 	var rx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 	var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
 	if absf(rx) > 0.2 or absf(ry) > 0.2:
@@ -1139,6 +1147,11 @@ func _process(delta: float) -> void:
 func _update_ambient_particles(delta: float) -> void:
 	if _ambient_mm_inst == null:
 		return
+	_mote_accum += delta
+	if _mote_accum < 0.033:
+		return
+	var step := _mote_accum
+	_mote_accum = 0.0
 	var mm := _ambient_mm_inst.multimesh
 	var wid := GameState.selected_world
 	var t_sec := float(Time.get_ticks_msec()) * 0.001
@@ -1149,25 +1162,25 @@ func _update_ambient_particles(delta: float) -> void:
 		var ph := _mote_phase[i]
 		var drift := _mote_drift[i]
 		if wid == GameState.WorldId.ANTARCTIC:
-			p.y -= spd * delta
-			p.x += sin(t_sec + ph) * drift * delta
+			p.y -= spd * step
+			p.x += sin(t_sec + ph) * drift * step
 			if p.y < 0.4:
-				p.y = 16.0
-				p.x = randf_range(-24.0, 24.0)
+				p.y = 17.0
+				p.x = randf_range(-34.0, 34.0)
 		elif wid == GameState.WorldId.VOLCANIC:
-			p.y += spd * 1.15 * delta
-			p.x += sin(t_sec * 2.0 + ph) * drift * 1.4 * delta
-			if p.y > 16.5:
+			p.y += spd * 1.15 * step
+			p.x += sin(t_sec * 2.0 + ph) * drift * 1.4 * step
+			if p.y > 17.5:
 				p.y = 0.5
-				p.x = randf_range(-24.0, 24.0)
+				p.x = randf_range(-34.0, 34.0)
 		else:
-			p.y += spd * 0.45 * delta
-			p.x += cos(t_sec * 1.2 + ph) * drift * delta
-			if p.y > 16.0:
+			p.y += spd * 0.45 * step
+			p.x += cos(t_sec * 1.2 + ph) * drift * step
+			if p.y > 17.0:
 				p.y = 0.6
-				p.x = randf_range(-24.0, 24.0)
+				p.x = randf_range(-34.0, 34.0)
 		_mote_pos[i] = p
-		var r := _mote_rot[i] + delta * 1.6
+		var r := _mote_rot[i] + step * 1.6
 		_mote_rot[i] = r
 		var sc := _mote_scale[i]
 		var cs := cos(r) * sc
@@ -1190,8 +1203,8 @@ func _update_camera(delta: float) -> void:
 	var px := penguin.position.x if penguin != null else 0.0
 	var target_cam := Vector3(px * 0.42, _base_cam_pos.y, _base_cam_pos.z)
 	if GameState.phase == GameState.Phase.TITLE:
-		var sway := sin(Time.get_ticks_msec() * 0.0005) * 2.4
-		target_cam = Vector3(sway, 8.6, 10.6)
+		var sway := sin(Time.get_ticks_msec() * 0.0005) * 3.0
+		target_cam = Vector3(sway, 11.8, 14.8)
 
 	var shake_offset := Vector3.ZERO
 	var shake_roll := 0.0
@@ -1214,14 +1227,14 @@ func _update_camera(delta: float) -> void:
 	camera.fov = lerpf(camera.fov, _base_fov + _fov_kick - _zoom_punch + fever_fov, clampf(delta * 14.0, 0.0, 1.0))
 
 	camera.position = camera.position.lerp(target_cam, clampf(delta * 6.5, 0.0, 1.0)) + shake_offset
-	var look_pt := Vector3(px * 0.25, 1.1, -15.5)
+	var look_pt := Vector3(px * 0.30, 1.0, -22.5)
 	camera.look_at(look_pt, Vector3.UP)
 	if absf(shake_roll) > 0.0001:
 		camera.rotate_object_local(Vector3.FORWARD, shake_roll)
 
 
 func _update_arc_preview(delta: float) -> void:
-	if penguin == null:
+	if penguin == null or _arc_mm_inst == null:
 		return
 	var arc: Dictionary = penguin.compute_arc_velocity(_aim_world_pos)
 	var start: Vector3 = arc["start"]
@@ -1229,12 +1242,13 @@ func _update_arc_preview(delta: float) -> void:
 	var total_t: float = arc["flight_time"]
 	var grav: float = float(arc.get("gravity", penguin.gravity_strength))
 
-	var count := _arc_dots.size()
-	for i in range(count):
-		var frac := float(i + 1) / float(count + 1)
+	var mm := _arc_mm_inst.multimesh
+	for i in range(ARC_DOT_COUNT):
+		var frac := float(i + 1) / float(ARC_DOT_COUNT + 1)
 		var t := frac * total_t
 		var p := start + vel * t + Vector3(0.0, -0.5 * grav * t * t, 0.0)
-		_arc_dots[i].global_position = p
+		var s := _arc_dot_scales[i]
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), arc_preview_root.to_local(p)))
 
 	_reticle_pulse += delta * (9.5 if GameState.fever_active else 6.0)
 	var base_scale := 1.55 if GameState.has_mega_bomb() else (1.28 if GameState.has_freeze_grenade() else 1.0)
@@ -1276,7 +1290,7 @@ func _update_spawners(delta: float) -> void:
 
 	_crate_spawn_timer -= delta
 	if _crate_spawn_timer <= 0.0:
-		_crate_spawn_timer = randf_range(9.5, 13.5)
+		_crate_spawn_timer = randf_range(12.5, 17.5)
 		if get_tree().get_nodes_in_group("powerup_crates").size() < 2:
 			_spawn_powerup_crate()
 
@@ -1288,15 +1302,15 @@ func _update_spawners(delta: float) -> void:
 
 	if GameState.selected_mode == GameState.GameMode.BLITZ:
 		var elapsed := GameState.BLITZ_DURATION - GameState.blitz_time_left
-		var intensity := 1 + int(elapsed / 18.0)
-		_spawn_interval = maxf(0.42, 1.05 - elapsed * 0.0065)
+		var intensity := 1 + int(elapsed / 15.0)
+		_spawn_interval = maxf(0.32, 0.86 - elapsed * 0.006)
 		_spawn_timer -= delta
 		if _spawn_timer <= 0.0:
 			var r := randf()
 			var kind_int: int = ORCA_SCRIPT.OrcaKind.STANDARD
-			if r < 0.16 and elapsed > 20.0:
+			if r < 0.22 and elapsed > 14.0:
 				kind_int = ORCA_SCRIPT.OrcaKind.BULL
-			elif r < 0.55:
+			elif r < 0.60:
 				kind_int = ORCA_SCRIPT.OrcaKind.DART
 			_spawn_orca(kind_int, intensity)
 			_spawn_timer = _spawn_interval * randf_range(0.7, 1.2)
@@ -1368,8 +1382,8 @@ func _trigger_random_live_event() -> void:
 		0:
 			GameState.announce_event("ORCA STAMPEDE!", "Fast Dart pod rushing the ledge!", Color(1.0, 0.42, 0.16))
 			for i in range(6):
-				var sx := -11.0 + float(i) * 4.4
-				var sz := -39.0 - absf(float(i) - 2.5) * 2.2
+				var sx := -16.5 + float(i) * 6.6
+				var sz := -52.0 - absf(float(i) - 2.5) * 2.5
 				_spawn_orca(ORCA_SCRIPT.OrcaKind.DART, GameState.wave, Vector3(sx, 0.1, sz), true)
 		1:
 			GameState.announce_event("MINEFIELD DROP!", "Blast mines for massive chain reactions!", Color(0.28, 0.95, 1.0))
@@ -1378,8 +1392,8 @@ func _trigger_random_live_event() -> void:
 		2:
 			GameState.announce_event("GOLDEN ORCA SPOTTED!", "Blast it for a HUGE Pearl jackpot!", Color(1.0, 0.88, 0.18))
 			var from_left := randf() < 0.5
-			var sx := -19.5 if from_left else 19.5
-			var sz := randf_range(-24.0, -13.0)
+			var sx := -27.5 if from_left else 27.5
+			var sz := randf_range(-34.0, -16.0)
 			_spawn_orca(ORCA_SCRIPT.OrcaKind.GOLDEN, GameState.wave, Vector3(sx, 0.2, sz), true)
 
 
@@ -1389,9 +1403,9 @@ func _spawn_orca(kind_int: int, wave_num: int, custom_pos: Vector3 = Vector3.ZER
 	var pos := custom_pos
 	if pos == Vector3.ZERO:
 		if kind_int == ORCA_SCRIPT.OrcaKind.MUTANT_BOSS:
-			pos = Vector3(0.0, 0.1, -30.0)
+			pos = Vector3(0.0, 0.1, -44.0)
 		else:
-			pos = Vector3(randf_range(-13.5, 13.5), 0.1, randf_range(-41.0, -35.0))
+			pos = Vector3(randf_range(-21.5, 21.5), 0.1, randf_range(-56.0, -48.0))
 	orca.configure(kind_int, wave_num, pos, int(GameState.selected_world))
 	orca.defeated.connect(_on_orca_defeated)
 	orca.reached_ledge.connect(_on_orca_reached_ledge)
@@ -1458,9 +1472,9 @@ func _on_boss_phase_changed(phase_num: int, pos: Vector3) -> void:
 			reticle_ring.visible = true
 			GameState.add_ultimate_charge(100.0)
 			if is_instance_valid(_story_barnaby):
-				_story_barnaby.trigger_support_toss(int(GameState.PowerUpType.ICE_REPAIR), Vector3(-2.5, 0.15, -13.0))
+				_story_barnaby.trigger_support_toss(int(GameState.PowerUpType.ICE_REPAIR), Vector3(-4.0, 0.15, -16.0))
 			else:
-				_spawn_specific_powerup_crate(int(GameState.PowerUpType.ICE_REPAIR), Vector3(0.0, 0.15, -13.0))
+				_spawn_specific_powerup_crate(int(GameState.PowerUpType.ICE_REPAIR), Vector3(0.0, 0.15, -16.0))
 			_story_objective_override = "PHASE 2: Unleash ORBITAL STRIKE [E] & shatter the final toxic armor to free Borealis!"
 			_push_story_objective()
 			GameState.announce_event("PHASE 2: BREAK FREE, BOREALIS!", "ORBITAL STRIKE 100% CHARGED! Shatter the final toxic armor!", Color(1.0, 0.32, 0.68))
@@ -1473,7 +1487,7 @@ func _on_boss_phase_changed(phase_num: int, pos: Vector3) -> void:
 func _on_boss_summon_escorts(origin: Vector3, count: int) -> void:
 	for i in range(count):
 		var side := -1.0 if (i % 2 == 0) else 1.0
-		var spawn_p := Vector3(clampf(origin.x + side * 5.2, -13.0, 13.0), 0.1, clampf(origin.z - 2.0, -34.0, -14.0))
+		var spawn_p := Vector3(clampf(origin.x + side * 6.5, -20.0, 20.0), 0.1, clampf(origin.z - 2.5, -48.0, -18.0))
 		_spawn_orca(ORCA_SCRIPT.OrcaKind.DART, GameState.wave, spawn_p, true)
 
 
@@ -1543,13 +1557,13 @@ func _on_ultimate_triggered() -> void:
 
 func _run_orbital_barrage() -> void:
 	var strike_targets: Array[Vector3] = [
-		Vector3(-10.5, 0.2, -14.0),
-		Vector3(10.5, 0.2, -16.0),
-		Vector3(0.0, 0.2, -19.0),
-		Vector3(-6.5, 0.2, -26.0),
-		Vector3(6.5, 0.2, -26.0),
-		Vector3(0.0, 0.2, -12.0),
-		Vector3(0.0, 0.2, -31.0),
+		Vector3(-16.0, 0.2, -18.0),
+		Vector3(16.0, 0.2, -21.0),
+		Vector3(0.0, 0.2, -26.0),
+		Vector3(-10.0, 0.2, -37.0),
+		Vector3(10.0, 0.2, -37.0),
+		Vector3(0.0, 0.2, -15.0),
+		Vector3(0.0, 0.2, -45.0),
 	]
 	for idx in range(strike_targets.size()):
 		if not is_inside_tree() or GameState.phase != GameState.Phase.PLAYING:
@@ -1622,7 +1636,7 @@ func _on_neon_pylon_discharged(pos: Vector3, radius: float) -> void:
 func _spawn_ice_mine() -> void:
 	var mine: Node3D = MINE_SCENE.instantiate()
 	entities_root.add_child(mine)
-	mine.global_position = Vector3(randf_range(-12.5, 12.5), 0.1, randf_range(-30.0, -9.5))
+	mine.global_position = Vector3(randf_range(-19.5, 19.5), 0.1, randf_range(-44.0, -10.5))
 	mine.mine_exploded.connect(_on_mine_exploded)
 
 
@@ -1631,10 +1645,10 @@ func _spawn_powerup_crate(custom_pos: Vector3 = Vector3.ZERO) -> void:
 	entities_root.add_child(crate)
 	var pos := custom_pos
 	if pos == Vector3.ZERO:
-		pos = Vector3(randf_range(-11.0, 11.0), 0.15, randf_range(-27.0, -10.5))
+		pos = Vector3(randf_range(-17.5, 17.5), 0.15, randf_range(-38.0, -11.5))
 	else:
 		pos.y = 0.15
-		pos.z = clampf(pos.z, -30.0, -8.5)
+		pos.z = clampf(pos.z, -44.0, -10.0)
 	var ptype := randi() % 7
 	if float(GameState.ledge_hp) / float(maxi(GameState.max_ledge_hp, 1)) < 0.55 and randf() < 0.34:
 		ptype = GameState.PowerUpType.ICE_REPAIR
@@ -1648,7 +1662,7 @@ func _spawn_specific_powerup_crate(ptype: int, custom_pos: Vector3) -> void:
 	entities_root.add_child(crate)
 	var pos := custom_pos
 	pos.y = 0.15
-	pos.z = clampf(pos.z, -30.0, -8.5)
+	pos.z = clampf(pos.z, -44.0, -10.0)
 	crate.configure(clampi(ptype, 0, 6), pos)
 
 
@@ -1677,9 +1691,9 @@ func _on_mine_exploded(pos: Vector3, radius: float) -> void:
 
 
 func _on_explosion_triggered(pos: Vector3, radius: float, is_mega: bool, is_chain: bool, is_cluster_split: bool = false, is_freeze: bool = false, is_direct_hit: bool = false, is_airshot: bool = false) -> void:
-	var ledge_dist := maxf(0.0, -pos.z - 2.2)
-	var prox_mult := lerpf(1.75, 0.72, clampf(ledge_dist / 28.0, 0.0, 1.0))
-	var near_ledge := pos.z > -15.5
+	var ledge_dist := maxf(0.0, -pos.z - 2.6)
+	var prox_mult := lerpf(1.75, 0.72, clampf(ledge_dist / 36.0, 0.0, 1.0))
+	var near_ledge := pos.z > -18.0
 
 	_spawn_explosion_vfx(pos, radius, is_mega, is_freeze, near_ledge)
 
@@ -1763,12 +1777,14 @@ func _on_explosion_triggered(pos: Vector3, radius: float, is_mega: bool, is_chai
 				GameState.add_bonus_points(250, pos + Vector3(0.0, 2.4, 0.0), "AIRSHOT BULLSEYE! +250", Color(0.32, 1.0, 0.92))
 				GameState.add_fever(12.0)
 				GameState.add_ultimate_charge(8.0)
+				GameState.add_fish_ammo(2, true, pos)
 				_zoom_punch = maxf(_zoom_punch, 2.8)
 			else:
 				AudioManager.play_sfx("direct_hit", -2.5, 0.98, 1.08)
 				GameState.add_bonus_points(120, pos + Vector3(0.0, 2.1, 0.0), "DIRECT HIT! +120", Color(1.0, 0.88, 0.22))
 				GameState.add_fever(6.0)
 				GameState.add_ultimate_charge(4.0)
+				GameState.add_fish_ammo(1, true, pos)
 				_zoom_punch = maxf(_zoom_punch, 1.5)
 
 		if shattered_count > 0:
@@ -1857,11 +1873,13 @@ func _on_orca_defeated(orca: Node3D, points: int, pos: Vector3, is_chain: bool, 
 
 	if is_mutant_boss:
 		GameState.add_fever(45.0)
+		GameState.add_fish_ammo(10, true, pos)
 		_play_mutant_boss_defeat_celebration(pos)
 		_spawn_powerup_crate(pos + Vector3(-2.5, 0.0, 0.0))
 		_spawn_powerup_crate(pos + Vector3(2.5, 0.0, 0.0))
 	elif is_boss:
 		GameState.add_fever(30.0)
+		GameState.add_fish_ammo(10, true, pos)
 		AudioManager.play_sfx("mega_boom", 0.0, 0.72, 0.82)
 		AudioManager.play_sfx("coin", -1.0, 0.95, 1.05)
 		GameState.trigger_shake(1.30)
@@ -1876,6 +1894,7 @@ func _on_orca_defeated(orca: Node3D, points: int, pos: Vector3, is_chain: bool, 
 			_spawn_powerup_crate(pos)
 	elif is_golden:
 		GameState.add_fever(25.0)
+		GameState.add_fish_ammo(6, true, pos)
 		AudioManager.play_sfx("coin", -0.5, 1.05, 1.15)
 		GameState.trigger_flash(Color(1.0, 0.90, 0.20), 0.32)
 		GameState.popup_requested.emit(pos + Vector3(0.0, 3.2, 0.0), "GOLDEN JACKPOT!", Color(1.0, 0.92, 0.18), true)

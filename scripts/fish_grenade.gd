@@ -2,7 +2,7 @@ extends Node3D
 
 signal detonated(pos: Vector3, blast_radius: float, is_mega: bool, is_chain: bool, is_cluster_split: bool, is_freeze: bool, is_direct_hit: bool, is_airshot: bool)
 
-@export var blast_radius: float = 4.9
+@export var blast_radius: float = 4.3
 @export var gravity_strength: float = 34.0
 @export var spin_speed: float = 10.5
 
@@ -35,7 +35,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 
 	var radius_mult := GameState.get_blast_radius_mult()
 	if is_mini_cluster:
-		blast_radius = 3.5 * radius_mult
+		blast_radius = 3.0 * radius_mult
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = Vector3(0.68, 0.68, 0.68)
 			TexCache.disable_shadows_recursive(_mesh_pivot)
@@ -46,7 +46,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			)
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_mega_bomb:
-		blast_radius = 9.0 * radius_mult
+		blast_radius = 7.8 * radius_mult
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = Vector3(1.85, 1.85, 1.85)
 			var mat := TexCache.get_textured_material(
@@ -56,7 +56,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			)
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_freeze_grenade:
-		blast_radius = 6.2 * radius_mult
+		blast_radius = 5.4 * radius_mult
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = Vector3(1.32, 1.32, 1.32)
 			var mat := TexCache.get_textured_material(
@@ -66,7 +66,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			)
 			_apply_mat_recursive(_mesh_pivot, mat)
 	elif is_cluster_fish:
-		blast_radius = 4.9 * radius_mult
+		blast_radius = 4.3 * radius_mult
 		if _mesh_pivot != null:
 			_mesh_pivot.scale = Vector3(1.25, 1.25, 1.25)
 			var mat := TexCache.get_textured_material(
@@ -76,7 +76,7 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			)
 			_apply_mat_recursive(_mesh_pivot, mat)
 	else:
-		blast_radius = 4.9 * radius_mult
+		blast_radius = 4.3 * radius_mult
 
 
 func _apply_mat_recursive(node: Node, mat: Material) -> void:
