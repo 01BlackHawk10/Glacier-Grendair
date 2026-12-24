@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: glacier-grenadier
+    runtime: static
+    buildCommand: bash render-build.sh
+    staticPublishPath: build/web
+    headers:
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /*.wasm
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /*.pck
+        name: Cache-Control
+        value: public, max-age=86400
+      - path: /*.js
+        name: Cache-Control
+        value: public, max-age=86400

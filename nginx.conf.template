@@ -1,0 +1,34 @@
+server {
+    listen ${PORT};
+    listen [::]:${PORT};
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    default_type application/octet-stream;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain
+        text/css
+        text/javascript
+        application/javascript
+        application/json
+        application/wasm
+        application/octet-stream;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location ~* \.(wasm|pck|js|png|jpg|jpeg|svg|ogg|wav|ttf)$ {
+        add_header Cache-Control "public, max-age=86400";
+    }
+
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+}

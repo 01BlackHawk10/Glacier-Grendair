@@ -1,0 +1,1296 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_fish.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_wave.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_ice_shield.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_pearl.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_shop.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon_powerup.png" id="7"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1")
+
+[node name="ScreenFlash" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="PopupLayer" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 18
+
+[node name="MainVBox" type="VBoxContainer" parent="RootMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="ScorePanel" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ScoreHBox" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/ScorePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="FishIcon" type="TextureRect" parent="RootMargin/MainVBox/TopBar/ScorePanel/ScoreHBox"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ScoreValue" type="Label" parent="RootMargin/MainVBox/TopBar/ScorePanel/ScoreHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "0"
+
+[node name="BestValue" type="Label" parent="RootMargin/MainVBox/TopBar/ScorePanel/ScoreHBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
+text = "BEST 0"
+
+[node name="PearlPanel" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PearlHBox" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/PearlPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="PearlIcon" type="TextureRect" parent="RootMargin/MainVBox/TopBar/PearlPanel/PearlHBox"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PearlValue" type="Label" parent="RootMargin/MainVBox/TopBar/PearlPanel/PearlHBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.64, 0.96, 1, 1)
+text = "0"
+
+[node name="WavePanel" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="WaveHBox" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/WavePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="WaveIcon" type="TextureRect" parent="RootMargin/MainVBox/TopBar/WavePanel/WaveHBox"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WaveValue" type="Label" parent="RootMargin/MainVBox/TopBar/WavePanel/WaveHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "WAVE 1"
+
+[node name="SealsPanel" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SealsHBox" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/SealsPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="SealsValue" type="Label" parent="RootMargin/MainVBox/TopBar/SealsPanel/SealsHBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.54, 1, 0.84, 1)
+text = "SEALS 3/3"
+
+[node name="Spacer" type="Control" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HealthPanel" type="PanelContainer" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HealthVBox" type="VBoxContainer" parent="RootMargin/MainVBox/TopBar/HealthPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="HpRow" type="HBoxContainer" parent="RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ShieldIcon" type="TextureRect" parent="RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HpBar" type="ProgressBar" parent="RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow"]
+custom_minimum_size = Vector2(130, 20)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="HpValue" type="Label" parent="RootMargin/MainVBox/TopBar/HealthPanel/HealthVBox/HpRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "100%"
+
+[node name="MuteButton" type="Button" parent="RootMargin/MainVBox/TopBar"]
+layout_mode = 2
+focus_mode = 0
+text = "SFX: ON"
+
+[node name="StoryObjectiveHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StoryObjectivePanel" type="PanelContainer" parent="RootMargin/MainVBox/StoryObjectiveHolder"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StoryObjVBox" type="VBoxContainer" parent="RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="StoryObjTopRow" type="HBoxContainer" parent="RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox"]
+layout_mode = 2
+alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="StoryChapterLbl" type="Label" parent="RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox/StoryObjTopRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "CH I: THE QUIET GLACIER"
+
+[node name="StoryStageLbl" type="Label" parent="RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox/StoryObjTopRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "ACT 1: FIRST CONTACT"
+
+[node name="StoryProgressLbl" type="Label" parent="RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox/StoryObjTopRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "ACT 1/2 • 7 LEFT"
+
+[node name="StoryGoalLbl" type="Label" parent="RootMargin/MainVBox/StoryObjectiveHolder/StoryObjectivePanel/StoryObjVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "Repel the Orca scouts approaching the nursery ledge!"
+horizontal_alignment = 1
+
+[node name="PowerUpBar" type="HBoxContainer" parent="RootMargin/MainVBox"]
+visible = false
+layout_mode = 2
+alignment = 1
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="TriplePill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TripleHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/TriplePill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/TriplePill/TripleHBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/TriplePill/TripleHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "TRIPLE FISH 8.0s"
+
+[node name="MultiPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MultiHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/MultiPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/MultiPill/MultiHBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("7")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/MultiPill/MultiHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "MULTI-THROW 8.0s"
+
+[node name="ClusterPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ClusterHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/ClusterPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/ClusterPill/ClusterHBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/ClusterPill/ClusterHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "CLUSTER FISH 9.0s"
+
+[node name="CryoPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CryoHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/CryoPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/CryoPill/CryoHBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/CryoPill/CryoHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "CRYO FREEZE 6.0s"
+
+[node name="MegaPill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MegaHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/MegaPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/MegaPill/MegaHBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/MegaPill/MegaHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "MEGA BOMB x2"
+
+[node name="FreezePill" type="PanelContainer" parent="RootMargin/MainVBox/PowerUpBar"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FreezeHBox" type="HBoxContainer" parent="RootMargin/MainVBox/PowerUpBar/FreezePill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Icon" type="TextureRect" parent="RootMargin/MainVBox/PowerUpBar/FreezePill/FreezeHBox"]
+custom_minimum_size = Vector2(22, 22)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Label" type="Label" parent="RootMargin/MainVBox/PowerUpBar/FreezePill/FreezeHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "FREEZE x3"
+
+[node name="FeverHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FeverPanel" type="PanelContainer" parent="RootMargin/MainVBox/FeverHolder"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="FeverHBox" type="HBoxContainer" parent="RootMargin/MainVBox/FeverHolder/FeverPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="FeverLabel" type="Label" parent="RootMargin/MainVBox/FeverHolder/FeverPanel/FeverHBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "FEVER"
+
+[node name="FeverBar" type="ProgressBar" parent="RootMargin/MainVBox/FeverHolder/FeverPanel/FeverHBox"]
+custom_minimum_size = Vector2(210, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+value = 0.0
+show_percentage = false
+
+[node name="BossBarHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossPanel" type="PanelContainer" parent="RootMargin/MainVBox/BossBarHolder"]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BossBarHolder/BossPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="BossName" type="Label" parent="RootMargin/MainVBox/BossBarHolder/BossPanel/BossVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "MEGA-ORCA"
+horizontal_alignment = 1
+
+[node name="BossHpBar" type="ProgressBar" parent="RootMargin/MainVBox/BossBarHolder/BossPanel/BossVBox"]
+custom_minimum_size = Vector2(380, 18)
+layout_mode = 2
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="ComboHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ComboBox" type="VBoxContainer" parent="RootMargin/MainVBox/ComboHolder"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ComboLabel" type="Label" parent="RootMargin/MainVBox/ComboHolder/ComboBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "COMBO x2!"
+horizontal_alignment = 1
+
+[node name="ComboBar" type="ProgressBar" parent="RootMargin/MainVBox/ComboHolder/ComboBox"]
+custom_minimum_size = Vector2(180, 10)
+layout_mode = 2
+mouse_filter = 2
+value = 100.0
+show_percentage = false
+
+[node name="AnnouncerHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="AnnouncerLabel" type="Label" parent="RootMargin/MainVBox/AnnouncerHolder"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+text = "DOUBLE KILL!"
+horizontal_alignment = 1
+
+[node name="EventBannerHolder" type="CenterContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="EventPanel" type="PanelContainer" parent="RootMargin/MainVBox/EventBannerHolder"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="EventVBox" type="VBoxContainer" parent="RootMargin/MainVBox/EventBannerHolder/EventPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="EventTitle" type="Label" parent="RootMargin/MainVBox/EventBannerHolder/EventPanel/EventVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "WAVE 1"
+horizontal_alignment = 1
+
+[node name="EventSub" type="Label" parent="RootMargin/MainVBox/EventBannerHolder/EventPanel/EventVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = ""
+horizontal_alignment = 1
+
+[node name="MidSpacer" type="Control" parent="RootMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomHudRow" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="RadioPanel" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow"]
+visible = false
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+
+[node name="RadioHBox" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="RadioBadge" type="PanelContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox"]
+custom_minimum_size = Vector2(54, 54)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="RadioBadgeLabel" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioBadge"]
+layout_mode = 2
+mouse_filter = 2
+text = "PPN"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RadioTextVBox" type="VBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="RadioHeaderRow" type="HBoxContainer" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="RadioSpeaker" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "SCOUT PIPPIN"
+
+[node name="RadioRole" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox/RadioHeaderRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "LOOKOUT"
+
+[node name="RadioLine" type="Label" parent="RootMargin/MainVBox/BottomHudRow/RadioPanel/RadioHBox/RadioTextVBox"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+mouse_filter = 2
+text = "Orcas dead ahead!"
+autowrap_mode = 3
+
+[node name="BottomSpacer" type="Control" parent="RootMargin/MainVBox/BottomHudRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="OrbitalButton" type="Button" parent="RootMargin/MainVBox/BottomHudRow"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 8
+focus_mode = 0
+text = "ORBITAL STRIKE 0%"
+
+[node name="TouchControls" type="HBoxContainer" parent="RootMargin/MainVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LeftBtn" type="Button" parent="RootMargin/MainVBox/TouchControls"]
+layout_mode = 2
+focus_mode = 0
+text = "◀"
+
+[node name="TouchSpacer" type="Control" parent="RootMargin/MainVBox/TouchControls"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="RightBtn" type="Button" parent="RootMargin/MainVBox/TouchControls"]
+layout_mode = 2
+focus_mode = 0
+text = "▶"
+
+[node name="TitleOverlay" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitlePanel" type="PanelContainer" parent="TitleOverlay"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+
+[node name="TitleVBox" type="VBoxContainer" parent="TitleOverlay/TitlePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "GLACIER GRENADIER"
+horizontal_alignment = 1
+
+[node name="RankBannerLabel" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "RANK: SNOWBALL ROOKIE • STREAK: 1 DAY"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+visible = false
+layout_mode = 2
+text = "Blast invading ocean predators with explosive fish grenades!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="WorldHeader" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "SELECT WORLD"
+horizontal_alignment = 1
+
+[node name="WorldRow" type="HBoxContainer" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="WorldAntarcticBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/WorldRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "ANTARCTIC"
+
+[node name="WorldVolcanicBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/WorldRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "VOLCANIC"
+
+[node name="WorldNeonBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/WorldRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "NEON ABYSS"
+
+[node name="WorldDescLabel" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "Drifting Ice Floes ricochet grenades • Frost & Ice-Rammer Orcas"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ModeHeader" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "SELECT GAME MODE"
+horizontal_alignment = 1
+
+[node name="ModeRow" type="HBoxContainer" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="ModeClassicBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "CLASSIC WAVES"
+
+[node name="ModeBlitzBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "90s BLITZ"
+
+[node name="ModeBossBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/ModeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "BOSS RUSH"
+
+[node name="ModeRow2" type="HBoxContainer" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="ModeEndlessBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/ModeRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "ENDLESS SURVIVAL"
+
+[node name="ModeDailyBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/ModeRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "DAILY CHALLENGE"
+
+[node name="ModeStoryBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/ModeRow2"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "STORY MODE"
+
+[node name="ModeDescLabel" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "Survive escalating waves of orcas, ice-mines, and live events."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="TitleActions" type="HBoxContainer" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="TitleShopBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "SHOP (0)"
+
+[node name="TitleSkinsBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "SKINS"
+
+[node name="TitleRanksBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "RANKS"
+
+[node name="TitleDailyBoardBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "DAILY BOARD"
+
+[node name="TitleLoreBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "LORE"
+
+[node name="StartButton" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "START BLASTING!"
+
+[node name="ControlsHint" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
+layout_mode = 2
+text = "Aim with Mouse • Click/Hold to Lob • A/D to Strafe • E / Space: Orbital Strike"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StoryOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StoryPanel" type="PanelContainer" parent="StoryOverlay"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+
+[node name="StoryVBox" type="VBoxContainer" parent="StoryOverlay/StoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StoryTitle" type="Label" parent="StoryOverlay/StoryPanel/StoryVBox"]
+layout_mode = 2
+text = "STORY MODE — ECHOES OF ANTARCTICA"
+horizontal_alignment = 1
+
+[node name="StorySub" type="Label" parent="StoryOverlay/StoryPanel/StoryVBox"]
+layout_mode = 2
+text = "Experience Commander Pippin's emotional journey across 5 chapters with in-game cutscenes."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StoryScroll" type="ScrollContainer" parent="StoryOverlay/StoryPanel/StoryVBox"]
+custom_minimum_size = Vector2(720, 390)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="StoryList" type="VBoxContainer" parent="StoryOverlay/StoryPanel/StoryVBox/StoryScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="StoryBackBtn" type="Button" parent="StoryOverlay/StoryPanel/StoryVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "BACK"
+
+[node name="DailyOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DailyPanel" type="PanelContainer" parent="DailyOverlay"]
+custom_minimum_size = Vector2(700, 0)
+layout_mode = 2
+
+[node name="DailyVBox" type="VBoxContainer" parent="DailyOverlay/DailyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DailyTitle" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox"]
+layout_mode = 2
+text = "DAILY CHALLENGE & LEADERBOARD"
+horizontal_alignment = 1
+
+[node name="DailyDateModLabel" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox"]
+layout_mode = 2
+text = "2026-12-24 • LOW GRAVITY + DOUBLE BLAST"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DailyModDescLabel" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox"]
+layout_mode = 2
+text = "Floaty moon-arc grenades with massive blast radius!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DailyMedalsLabel" type="Label" parent="DailyOverlay/DailyPanel/DailyVBox"]
+layout_mode = 2
+text = "GOLD: 10000 (+50P) • SILVER: 6500 (+30P) • BRONZE: 3500 (+15P)"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DailyBoardList" type="VBoxContainer" parent="DailyOverlay/DailyPanel/DailyVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DailyButtons" type="HBoxContainer" parent="DailyOverlay/DailyPanel/DailyVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="DailyPlayBtn" type="Button" parent="DailyOverlay/DailyPanel/DailyVBox/DailyButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "PLAY DAILY CHALLENGE!"
+
+[node name="DailyBackBtn" type="Button" parent="DailyOverlay/DailyPanel/DailyVBox/DailyButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "BACK"
+
+[node name="RanksOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RanksPanel" type="PanelContainer" parent="RanksOverlay"]
+custom_minimum_size = Vector2(740, 0)
+layout_mode = 2
+
+[node name="RanksVBox" type="VBoxContainer" parent="RanksOverlay/RanksPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RanksTitle" type="Label" parent="RanksOverlay/RanksPanel/RanksVBox"]
+layout_mode = 2
+text = "MASTERY RANKS & BADGES"
+horizontal_alignment = 1
+
+[node name="RanksHeaderLabel" type="Label" parent="RanksOverlay/RanksPanel/RanksVBox"]
+layout_mode = 2
+text = "SNOWBALL ROOKIE — 0 / 500 XP"
+horizontal_alignment = 1
+
+[node name="RanksXpBar" type="ProgressBar" parent="RanksOverlay/RanksPanel/RanksVBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+value = 0.0
+show_percentage = false
+
+[node name="RanksStatsLabel" type="Label" parent="RanksOverlay/RanksPanel/RanksVBox"]
+layout_mode = 2
+text = "Kills: 0 • Bosses: 0 • Best Endless: W0 • Streak: 1d"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BadgesScroll" type="ScrollContainer" parent="RanksOverlay/RanksPanel/RanksVBox"]
+custom_minimum_size = Vector2(700, 300)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="BadgesGrid" type="GridContainer" parent="RanksOverlay/RanksPanel/RanksVBox/BadgesScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="RanksBackBtn" type="Button" parent="RanksOverlay/RanksPanel/RanksVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "BACK"
+
+[node name="SkinsOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SkinsPanel" type="PanelContainer" parent="SkinsOverlay"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+
+[node name="SkinsVBox" type="VBoxContainer" parent="SkinsOverlay/SkinsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SkinsHeaderRow" type="HBoxContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SkinsTitle" type="Label" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "DEFENDER SKINS"
+
+[node name="SkinsPearlIcon" type="TextureRect" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsHeaderRow"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkinsPearlVal" type="Label" parent="SkinsOverlay/SkinsPanel/SkinsVBox/SkinsHeaderRow"]
+layout_mode = 2
+text = "0 PEARLS"
+
+[node name="SkinsGrid" type="GridContainer" parent="SkinsOverlay/SkinsPanel/SkinsVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="SkinsBackBtn" type="Button" parent="SkinsOverlay/SkinsPanel/SkinsVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "BACK"
+
+[node name="LoreOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LorePanel" type="PanelContainer" parent="LoreOverlay"]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+
+[node name="LoreVBox" type="VBoxContainer" parent="LoreOverlay/LorePanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LoreTitle" type="Label" parent="LoreOverlay/LorePanel/LoreVBox"]
+layout_mode = 2
+text = "POLAR CODEX & LORE"
+horizontal_alignment = 1
+
+[node name="LoreScroll" type="ScrollContainer" parent="LoreOverlay/LorePanel/LoreVBox"]
+custom_minimum_size = Vector2(680, 410)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="LoreList" type="VBoxContainer" parent="LoreOverlay/LorePanel/LoreVBox/LoreScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="LoreBackBtn" type="Button" parent="LoreOverlay/LorePanel/LoreVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "BACK"
+
+[node name="ShopOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ShopPanel" type="PanelContainer" parent="ShopOverlay"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+
+[node name="ShopVBox" type="VBoxContainer" parent="ShopOverlay/ShopPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ShopHeaderRow" type="HBoxContainer" parent="ShopOverlay/ShopPanel/ShopVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ShopTitle" type="Label" parent="ShopOverlay/ShopPanel/ShopVBox/ShopHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "UPGRADE SHOP"
+
+[node name="ShopPearlIcon" type="TextureRect" parent="ShopOverlay/ShopPanel/ShopVBox/ShopHeaderRow"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("5")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ShopPearlVal" type="Label" parent="ShopOverlay/ShopPanel/ShopVBox/ShopHeaderRow"]
+layout_mode = 2
+text = "0 PEARLS"
+
+[node name="UpgradeGrid" type="GridContainer" parent="ShopOverlay/ShopPanel/ShopVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="ShopBackBtn" type="Button" parent="ShopOverlay/ShopPanel/ShopVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "BACK"
+
+[node name="StreakOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StreakPanel" type="PanelContainer" parent="StreakOverlay"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="StreakVBox" type="VBoxContainer" parent="StreakOverlay/StreakPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StreakTitle" type="Label" parent="StreakOverlay/StreakPanel/StreakVBox"]
+layout_mode = 2
+text = "DAILY STREAK BONUS!"
+horizontal_alignment = 1
+
+[node name="StreakBody" type="Label" parent="StreakOverlay/StreakPanel/StreakVBox"]
+layout_mode = 2
+text = "Day 1 Login Reward: +20 PEARLS! Come back daily to grow your streak!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StreakClaimBtn" type="Button" parent="StreakOverlay/StreakPanel/StreakVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+text = "AWESOME!"
+
+[node name="GameOverOverlay" type="CenterContainer" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="OverPanel" type="PanelContainer" parent="GameOverOverlay"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="OverVBox" type="VBoxContainer" parent="GameOverOverlay/OverPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="OverTitle" type="Label" parent="GameOverOverlay/OverPanel/OverVBox"]
+layout_mode = 2
+text = "LEDGE SHATTERED!"
+horizontal_alignment = 1
+
+[node name="ExtraResultLabel" type="Label" parent="GameOverOverlay/OverPanel/OverVBox"]
+visible = false
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StatsGrid" type="GridContainer" parent="GameOverOverlay/OverPanel/OverVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="FinalScoreLbl" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+text = "FINAL SCORE"
+
+[node name="FinalScoreVal" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.22, 1)
+text = "0"
+horizontal_alignment = 2
+
+[node name="BestScoreLbl" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+text = "BEST SCORE"
+
+[node name="BestScoreVal" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.42, 0.94, 1, 1)
+text = "0"
+horizontal_alignment = 2
+
+[node name="WaveLbl" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+text = "WAVE REACHED"
+
+[node name="WaveVal" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+text = "1"
+horizontal_alignment = 2
+
+[node name="ComboLbl" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+text = "MAX COMBO"
+
+[node name="ComboVal" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.56, 0.14, 1)
+text = "x1"
+horizontal_alignment = 2
+
+[node name="PearlsLbl" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+text = "PEARLS EARNED"
+
+[node name="PearlsVal" type="Label" parent="GameOverOverlay/OverPanel/OverVBox/StatsGrid"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.54, 0.98, 1, 1)
+text = "+0"
+horizontal_alignment = 2
+
+[node name="OverButtons" type="HBoxContainer" parent="GameOverOverlay/OverPanel/OverVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="NextChapterButton" type="Button" parent="GameOverOverlay/OverPanel/OverVBox/OverButtons"]
+visible = false
+layout_mode = 2
+focus_mode = 0
+text = "NEXT CHAPTER"
+
+[node name="RetryButton" type="Button" parent="GameOverOverlay/OverPanel/OverVBox/OverButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "PLAY AGAIN"
+
+[node name="OverShopButton" type="Button" parent="GameOverOverlay/OverPanel/OverVBox/OverButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "SHOP"
+
+[node name="MenuButton" type="Button" parent="GameOverOverlay/OverPanel/OverVBox/OverButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "MENU"
+
+[node name="CutsceneOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopBarBlack" type="ColorRect" parent="CutsceneOverlay"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 72.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.06, 0.96)
+
+[node name="BottomBarBlack" type="ColorRect" parent="CutsceneOverlay"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -72.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.06, 0.96)
+
+[node name="SkipCutsceneBtn" type="Button" parent="CutsceneOverlay"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -140.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 58.0
+grow_horizontal = 0
+focus_mode = 0
+text = "SKIP ▶▶"
+
+[node name="DialogueMargin" type="MarginContainer" parent="CutsceneOverlay"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -235.0
+offset_bottom = -82.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_left = 90
+theme_override_constants/margin_right = 90
+
+[node name="DialoguePanel" type="PanelContainer" parent="CutsceneOverlay/DialogueMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DialogueVBox" type="VBoxContainer" parent="CutsceneOverlay/DialogueMargin/DialoguePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="SpeakerRow" type="HBoxContainer" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="CutsceneBadge" type="PanelContainer" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/SpeakerRow"]
+custom_minimum_size = Vector2(50, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="CutsceneBadgeLabel" type="Label" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/SpeakerRow/CutsceneBadge"]
+layout_mode = 2
+mouse_filter = 2
+text = "PIP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SpeakerLabel" type="Label" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/SpeakerRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "COMMANDER PIP"
+
+[node name="MoodLabel" type="Label" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/SpeakerRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+text = "[DETERMINED]"
+
+[node name="BeatCountLabel" type="Label" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox/SpeakerRow"]
+layout_mode = 2
+mouse_filter = 2
+text = "1 / 3"
+
+[node name="DialogueText" type="Label" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "..."
+autowrap_mode = 3
+
+[node name="ContinueHint" type="Label" parent="CutsceneOverlay/DialogueMargin/DialoguePanel/DialogueVBox"]
+layout_mode = 2
+mouse_filter = 2
+text = "Click or Press SPACE to Continue ▶"
+horizontal_alignment = 2

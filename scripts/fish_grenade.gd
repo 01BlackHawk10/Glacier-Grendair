@@ -1,0 +1,175 @@
+extends Node3D
+
+signal detonated(pos: Vector3, blast_radius: float, is_mega: bool, is_chain: bool, is_cluster_split: bool, is_freeze: bool, is_direct_hit: bool, is_airshot: bool)
+
+@export var blast_radius: float = 4.9
+@export var gravity_strength: float = 34.0
+@export var spin_speed: float = 10.5
+
+var velocity: Vector3 = Vector3.ZERO
+var is_mega_bomb: bool = false
+var is_cluster_fish: bool = false
+var is_mini_cluster: bool = false
+var is_freeze_grenade: bool = false
+var _bounced: bool = false
+var _exploded: bool = false
+var _direct_hit_orca: bool = false
+var _is_airshot: bool = false
+var _mesh_pivot: Node3D
+
+
+func _ready() -> void:
+	_mesh_pivot = get_node_or_null("MeshPivot")
+	if _mesh_pivot != null:
+		TexCache.enhance_model_with_texture(_mesh_pivot, TexCache.TEX_METAL_HAZARD, Vector3(1.1, 1.1, 1.1))
+
+
+func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = false, cluster: bool = false, mini: bool = false, freeze: bool = false) -> void:
+	global_position = start_pos
+	velocity = init_vel
+	gravity_strength = grav
+	is_mega_bomb = mega
+	is_cluster_fish = cluster
+	is_mini_cluster = mini
+	is_freeze_grenade = freeze
+
+	var radius_mult := GameState.get_blast_radius_mult()
+	if is_mini_cluster:
+		blast_radius = 3.5 * radius_mult
+		if _mesh_pivot != null:
+			_mesh_pivot.scale = Vector3(0.68, 0.68, 0.68)
+			TexCache.disable_shadows_recursive(_mesh_pivot)
+			var mat := TexCache.get_textured_material(
+				"grenade_mini", TexCache.TEX_METAL_HAZARD,
+				Color(1.0, 0.28, 0.88), 0.35, 0.2, Vector3(1.2, 1.2, 1.2),
+				Color(1.0, 0.42, 0.92), 1.35
+			)
+			_apply_mat_recursive(_mesh_pivot, mat)
+	elif is_mega_bomb:
+		blast_radius = 9.0 * radius_mult
+		if _mesh_pivot != null:
+			_mesh_pivot.scale = Vector3(1.85, 1.85, 1.85)
+			var mat := TexCache.get_textured_material(
+				"grenade_mega", TexCache.TEX_METAL_HAZARD,
+				Color(1.0, 0.25, 0.08), 0.32, 0.28, Vector3(0.9, 0.9, 0.9),
+				Color(1.0, 0.42, 0.08), 1.4
+			)
+			_apply_mat_recursive(_mesh_pivot, mat)
+	elif is_freeze_grenade:
+		blast_radius = 6.2 * radius_mult
+		if _mesh_pivot != null:
+			_mesh_pivot.scale = Vector3(1.32, 1.32, 1.32)
+			var mat := TexCache.get_textured_material(
+				"grenade_freeze", TexCache.TEX_ICE_SNOW,
+				Color(0.55, 0.96, 1.0), 0.16, 0.15, Vector3(1.2, 1.2, 1.2),
+				Color(0.20, 0.88, 1.0), 1.35
+			)
+			_apply_mat_recursive(_mesh_pivot, mat)
+	elif is_cluster_fish:
+		blast_radius = 4.9 * radius_mult
+		if _mesh_pivot != null:
+			_mesh_pivot.scale = Vector3(1.25, 1.25, 1.25)
+			var mat := TexCache.get_textured_material(
+				"grenade_cluster", TexCache.TEX_METAL_HAZARD,
+				Color(0.88, 0.20, 1.0), 0.32, 0.22, Vector3(1.1, 1.1, 1.1),
+				Color(0.95, 0.30, 1.0), 1.2
+			)
+			_apply_mat_recursive(_mesh_pivot, mat)
+	else:
+		blast_radius = 4.9 * radius_mult
+
+
+func _apply_mat_recursive(node: Node, mat: Material) -> void:
+	if not is_instance_valid(node) or node.is_queued_for_deletion() or not node.is_inside_tree():
+		return
+	if mat != null and (not is_instance_valid(mat) or not mat.get_rid().is_valid()):
+		return
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.material_override != mat:
+			mi.material_override = mat
+	for c in node.get_children():
+		_apply_mat_recursive(c, mat)
+
+
+func _physics_process(delta: float) -> void:
+	if _exploded or GameState.phase != GameState.Phase.PLAYING:
+		return
+
+	velocity.y -= gravity_strength * delta
+	global_position += velocity * delta
+
+	if _mesh_pivot != null:
+		if velocity.length_squared() > 0.1:
+			var target_pt := global_position + velocity.normalized()
+			if not target_pt.is_equal_approx(global_position):
+				_mesh_pivot.look_at(target_pt, Vector3.UP)
+		_mesh_pivot.rotate_object_local(Vector3.FORWARD, spin_speed * delta)
+
+	# Direct air/surface collision check against orcas, boss shards, mines, crates, and world features
+	for orca in get_tree().get_nodes_in_group("orcas"):
+		if is_instance_valid(orca) and orca.is_inside_tree():
+			var hit_r := 3.1 if orca.has_method("is_boss") and orca.is_boss() else 1.85
+			var d := global_position.distance_to(orca.global_position + Vector3(0.0, 0.85, 0.0))
+			if d < hit_r:
+				_direct_hit_orca = true
+				_is_airshot = (global_position.y > 1.30 or orca.global_position.y > 0.72)
+				_explode()
+				return
+
+	for shard in get_tree().get_nodes_in_group("boss_shards"):
+		if is_instance_valid(shard) and shard.is_inside_tree():
+			var d := global_position.distance_to(shard.global_position + Vector3(0.0, 0.9, 0.0))
+			if d < 2.2:
+				_explode()
+				return
+
+	for mine in get_tree().get_nodes_in_group("ice_mines"):
+		if is_instance_valid(mine) and mine.is_inside_tree():
+			var d := global_position.distance_to(mine.global_position + Vector3(0.0, 0.5, 0.0))
+			if d < 1.6:
+				_explode()
+				return
+
+	for crate in get_tree().get_nodes_in_group("powerup_crates"):
+		if is_instance_valid(crate) and crate.is_inside_tree():
+			var d := global_position.distance_to(crate.global_position + Vector3(0.0, 0.8, 0.0))
+			if d < 1.8:
+				_explode()
+				return
+
+	# Check World Features: Ice Floe ricochet!
+	if not _bounced and velocity.y < 0.0 and global_position.y <= 1.35:
+		for feat in get_tree().get_nodes_in_group("world_features"):
+			if is_instance_valid(feat) and feat.is_inside_tree():
+				var horiz_d := Vector2(feat.global_position.x - global_position.x, feat.global_position.z - global_position.z).length()
+				if feat.feature_type == 0 and horiz_d < 2.6:
+					_bounced = true
+					velocity.y = absf(velocity.y) * 0.58 + 5.0
+					velocity.x += randf_range(-2.2, 2.2)
+					global_position.y = 1.4
+					AudioManager.play_sfx("freeze", -5.0, 1.35, 1.55)
+					GameState.popup_requested.emit(global_position + Vector3(0.0, 1.1, 0.0), "ICE BOUNCE!", Color(0.68, 0.96, 1.0), false)
+					return
+
+	# Water surface impact
+	if global_position.y <= 0.2:
+		global_position.y = 0.2
+		_explode()
+
+
+func _explode() -> void:
+	if _exploded:
+		return
+	_exploded = true
+	detonated.emit(
+		global_position,
+		blast_radius,
+		is_mega_bomb,
+		is_mini_cluster,
+		is_cluster_fish and not is_mini_cluster,
+		is_freeze_grenade,
+		_direct_hit_orca,
+		_is_airshot
+	)
+	queue_free()

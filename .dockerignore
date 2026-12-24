@@ -1,0 +1,10 @@
+.git
+.godot
+.aistudio
+.playwright-cli
+node_modules
+dist
+src
+build
+bun.lock
+*.md
