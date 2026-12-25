@@ -39,9 +39,15 @@ var _arc_dot_scales: PackedFloat32Array = PackedFloat32Array()
 var _arc_dot_mat: StandardMaterial3D
 var _reticle_mat: StandardMaterial3D
 var _active_touch_id: int = -1
+var _is_holding_aim: bool = false
+var _aim_from_mouse: bool = false
+var _aim_from_touch: bool = false
+var _aim_from_key: bool = false
+var _aim_hold_time: float = 0.0
 var _last_reticle_mode: int = -1
 var _last_arc_aim: Vector3 = Vector3(999.0, 999.0, 999.0)
 var _last_arc_px: float = 999.0
+var _last_arc_holding: bool = false
 
 # Juicy camera shake, roll kick, FOV punch, micro-zoom punch & hit-stop
 var _shake_trauma: float = 0.0
@@ -576,6 +582,7 @@ func _on_game_started() -> void:
 		penguin.touch_strafe_dir = 0.0
 	_aim_world_pos = Vector3(0.0, 0.2, -22.0)
 	_active_touch_id = -1
+	_cancel_aim_hold()
 	_wave_transition_timer = 0.0
 	_mine_spawn_timer = 3.2
 	_crate_spawn_timer = 9.0
@@ -618,6 +625,7 @@ func _on_game_over() -> void:
 	_cutscene_active = false
 	_clear_cutscene_borealis()
 	_active_touch_id = -1
+	_cancel_aim_hold()
 	arc_preview_root.visible = false
 	reticle_ring.visible = false
 	if not GameState.story_victory:
@@ -640,6 +648,7 @@ func _on_returned_to_title() -> void:
 	_boss_intro_shown_this_wave = false
 	_wave_transition_timer = 0.0
 	_active_touch_id = -1
+	_cancel_aim_hold()
 	_zoom_punch = 0.0
 	_fov_kick = 0.0
 	_clear_cutscene_borealis()
@@ -1062,41 +1071,89 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	# Reload & Ultimate hotkeys
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E or event.keycode == KEY_Q:
-			if GameState.try_trigger_ultimate():
+	if event is InputEventKey and not event.echo:
+		if event.pressed:
+			if event.keycode == KEY_E or event.keycode == KEY_Q:
+				if GameState.try_trigger_ultimate():
+					return
+			elif event.keycode == KEY_SPACE:
+				if GameState.is_ultimate_ready() and GameState.try_trigger_ultimate():
+					return
+				_begin_aim_hold("key")
 				return
-		elif event.keycode == KEY_SPACE:
-			if GameState.is_ultimate_ready() and GameState.try_trigger_ultimate():
+		else:
+			if event.keycode == KEY_SPACE and _is_holding_aim and _aim_from_key:
+				_release_and_throw()
 				return
-			_fire_grenade()
-			return
 	if event.is_action_pressed("reload_fish") and not event.is_echo():
 		GameState.start_fish_reload(true)
 		return
 	if event.is_action_pressed("throw_grenade") and not event.is_echo():
 		if not (event is InputEventKey and event.keycode == KEY_SPACE):
-			_fire_grenade()
+			_begin_aim_hold("key")
+			return
+	if event.is_action_released("throw_grenade"):
+		if not (event is InputEventKey and event.keycode == KEY_SPACE) and _is_holding_aim and _aim_from_key:
+			_release_and_throw()
 			return
 
 	if event is InputEventMouseMotion:
 		_update_aim_from_screen(event.position)
 	elif event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-			_update_aim_from_screen(event.position)
-			_fire_grenade()
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_update_aim_from_screen(event.position)
+				_begin_aim_hold("mouse")
+			elif _is_holding_aim and _aim_from_mouse:
+				_update_aim_from_screen(event.position)
+				_release_and_throw()
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			GameState.start_fish_reload(true)
+			if _is_holding_aim:
+				_cancel_aim_hold()
+				AudioManager.play_sfx("click", -5.0, 0.72, 0.80)
+				GameState.popup_requested.emit(penguin.global_position + Vector3(0.0, 2.7, 0.0), "AIM CANCELLED", Color(0.76, 0.86, 1.0), false)
+			else:
+				GameState.start_fish_reload(true)
 	elif event is InputEventScreenTouch:
 		if event.pressed and _active_touch_id == -1:
 			_active_touch_id = event.index
 			_update_aim_from_screen(event.position)
-			_fire_grenade()
+			_begin_aim_hold("touch")
 		elif not event.pressed and event.index == _active_touch_id:
 			_active_touch_id = -1
+			if _is_holding_aim and _aim_from_touch:
+				_update_aim_from_screen(event.position)
+				_release_and_throw()
 	elif event is InputEventScreenDrag:
 		if event.index == _active_touch_id:
 			_update_aim_from_screen(event.position)
+
+
+func _begin_aim_hold(source: String) -> void:
+	_is_holding_aim = true
+	_aim_hold_time = 0.0
+	_aim_from_mouse = (source == "mouse")
+	_aim_from_touch = (source == "touch")
+	_aim_from_key = (source == "key")
+	_last_reticle_mode = -1
+	if penguin != null:
+		penguin.is_holding_aim = GameState.can_consume_fish()
+
+
+func _release_and_throw() -> void:
+	_cancel_aim_hold()
+	_fire_grenade()
+
+
+func _cancel_aim_hold() -> void:
+	_is_holding_aim = false
+	_aim_from_mouse = false
+	_aim_from_touch = false
+	_aim_from_key = false
+	_aim_hold_time = 0.0
+	_last_reticle_mode = -1
+	if penguin != null:
+		penguin.is_holding_aim = false
 
 
 func _update_aim_from_screen(screen_pos: Vector2) -> void:
@@ -1137,7 +1194,15 @@ func _process(delta: float) -> void:
 		return
 
 	if GameState.phase != GameState.Phase.PLAYING:
+		if _is_holding_aim:
+			_cancel_aim_hold()
 		return
+
+	if _is_holding_aim:
+		_aim_hold_time += delta
+
+	if penguin != null:
+		penguin.is_holding_aim = _is_holding_aim and GameState.can_consume_fish()
 
 	if _banter_combo_cd > 0.0:
 		_banter_combo_cd = maxf(0.0, _banter_combo_cd - delta)
@@ -1250,49 +1315,54 @@ func _update_arc_preview(delta: float) -> void:
 	if penguin == null or _arc_mm_inst == null:
 		return
 	var px: float = penguin.position.x
-	if not _aim_world_pos.is_equal_approx(_last_arc_aim) or absf(px - _last_arc_px) > 0.01:
+	var holding := _is_holding_aim and GameState.can_consume_fish()
+	if not _aim_world_pos.is_equal_approx(_last_arc_aim) or absf(px - _last_arc_px) > 0.01 or holding != _last_arc_holding:
 		_last_arc_aim = _aim_world_pos
 		_last_arc_px = px
+		_last_arc_holding = holding
 		var arc: Dictionary = penguin.compute_arc_velocity(_aim_world_pos)
 		var start: Vector3 = arc["start"]
 		var vel: Vector3 = arc["velocity"]
 		var total_t: float = arc["flight_time"]
 		var grav: float = float(arc.get("gravity", penguin.gravity_strength))
+		var hold_mult := 1.24 if holding else 0.88
 
 		var mm := _arc_mm_inst.multimesh
 		for i in range(ARC_DOT_COUNT):
 			var frac := float(i + 1) / float(ARC_DOT_COUNT + 1)
 			var t := frac * total_t
 			var p := start + vel * t + Vector3(0.0, -0.5 * grav * t * t, 0.0)
-			var s := _arc_dot_scales[i]
+			var s := _arc_dot_scales[i] * hold_mult
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s, s)), arc_preview_root.to_local(p)))
 
-	_reticle_pulse += delta * (9.5 if GameState.fever_active else 6.0)
+	_reticle_pulse += delta * (12.0 if holding else (9.5 if GameState.fever_active else 5.2))
 	var base_scale := 1.55 if GameState.has_mega_bomb() else (1.28 if GameState.has_freeze_grenade() else 1.0)
-	var pulse := (1.0 + sin(_reticle_pulse) * 0.13) * base_scale
+	var lock_scale := 1.08 if holding else 0.94
+	var pulse := (1.0 + sin(_reticle_pulse) * (0.07 if holding else 0.12)) * base_scale * lock_scale
 	reticle_ring.global_position = Vector3(_aim_world_pos.x, 0.26, _aim_world_pos.z)
 	reticle_ring.scale = Vector3(pulse, 0.5, pulse)
 
 	if _reticle_mat != null and _arc_dot_mat != null:
+		var hold_tag := 10 if holding else 0
 		if GameState.has_mega_bomb():
-			if _last_reticle_mode != 1:
-				_last_reticle_mode = 1
-				_reticle_mat.albedo_color = Color(1.0, 0.20, 0.10, 0.96)
-				_arc_dot_mat.albedo_color = Color(1.0, 0.42, 0.12)
+			if _last_reticle_mode != 1 + hold_tag:
+				_last_reticle_mode = 1 + hold_tag
+				_reticle_mat.albedo_color = Color(1.0, 0.34, 0.14, 1.0) if holding else Color(1.0, 0.20, 0.10, 0.72)
+				_arc_dot_mat.albedo_color = Color(1.0, 0.56, 0.18) if holding else Color(1.0, 0.42, 0.12)
 		elif GameState.has_freeze_grenade():
-			if _last_reticle_mode != 2:
-				_last_reticle_mode = 2
-				_reticle_mat.albedo_color = Color(0.22, 0.94, 1.0, 0.96)
-				_arc_dot_mat.albedo_color = Color(0.42, 0.96, 1.0)
+			if _last_reticle_mode != 2 + hold_tag:
+				_last_reticle_mode = 2 + hold_tag
+				_reticle_mat.albedo_color = Color(0.55, 0.99, 1.0, 1.0) if holding else Color(0.22, 0.94, 1.0, 0.72)
+				_arc_dot_mat.albedo_color = Color(0.72, 1.0, 1.0) if holding else Color(0.42, 0.96, 1.0)
 		elif GameState.fever_active:
-			_last_reticle_mode = 3
-			var f_col := Color(1.0, 0.88, 0.18).lerp(Color(1.0, 0.26, 0.86), 0.5 + 0.5 * sin(_reticle_pulse))
-			_reticle_mat.albedo_color = Color(f_col.r, f_col.g, f_col.b, 0.96)
-			_arc_dot_mat.albedo_color = f_col
-		elif _last_reticle_mode != 0:
-			_last_reticle_mode = 0
-			_reticle_mat.albedo_color = Color(1.0, 0.34, 0.08, 0.95)
-			_arc_dot_mat.albedo_color = Color(1.0, 0.92, 0.14)
+			_last_reticle_mode = 3 + hold_tag
+			var f_col := Color(1.0, 0.92, 0.22).lerp(Color(1.0, 0.26, 0.86), 0.5 + 0.5 * sin(_reticle_pulse))
+			_reticle_mat.albedo_color = Color(f_col.r, f_col.g, f_col.b, 1.0 if holding else 0.78)
+			_arc_dot_mat.albedo_color = f_col.lightened(0.15) if holding else f_col
+		elif _last_reticle_mode != 0 + hold_tag:
+			_last_reticle_mode = 0 + hold_tag
+			_reticle_mat.albedo_color = Color(1.0, 0.94, 0.22, 1.0) if holding else Color(1.0, 0.34, 0.08, 0.68)
+			_arc_dot_mat.albedo_color = Color(1.0, 0.98, 0.46) if holding else Color(1.0, 0.88, 0.22)
 
 
 func _update_spawners(delta: float) -> void:

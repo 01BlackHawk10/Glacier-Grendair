@@ -103,6 +103,7 @@ var _shop_return_target: String = "title"
 @onready var title_ranks_btn: Button = $TitleOverlay/TitlePanel/TitleVBox/TitleActions/TitleRanksBtn
 @onready var title_daily_board_btn: Button = $TitleOverlay/TitlePanel/TitleVBox/TitleActions/TitleDailyBoardBtn
 @onready var title_lore_btn: Button = $TitleOverlay/TitlePanel/TitleVBox/TitleActions/TitleLoreBtn
+@onready var title_how_to_btn: Button = $TitleOverlay/TitlePanel/TitleVBox/TitleActions/TitleHowToBtn
 @onready var start_btn: Button = $TitleOverlay/TitlePanel/TitleVBox/StartButton
 @onready var controls_hint: Label = $TitleOverlay/TitlePanel/TitleVBox/ControlsHint
 
@@ -178,9 +179,16 @@ var _shop_return_target: String = "title"
 @onready var resume_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/ResumeBtn
 @onready var restart_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/RestartBtn
 @onready var pause_mute_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/PauseMuteBtn
+@onready var pause_how_to_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/PauseHowToBtn
 @onready var pause_menu_btn: Button = $PauseOverlay/PauseCenter/PausePanel/PauseVBox/PauseMenuBtn
 
+@onready var how_to_overlay: Control = $HowToPlayOverlay
+@onready var how_to_cards: VBoxContainer = $HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToScroll/HowToCards
+@onready var how_to_play_now_btn: Button = $HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToButtons/HowToPlayNowBtn
+@onready var how_to_close_btn: Button = $HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToButtons/HowToCloseBtn
+
 const MAX_ACTIVE_POPUPS := 10
+var _how_to_return_target: String = "title"
 
 var _active_popups: Array[Dictionary] = []
 var _banner_timer: float = 0.0
@@ -258,6 +266,7 @@ func _ready() -> void:
 	_build_skin_cards()
 	_setup_skin_preview()
 	_build_lore_entries()
+	_build_how_to_cards()
 	_apply_theme_styles()
 
 	# Wire buttons
@@ -272,6 +281,7 @@ func _ready() -> void:
 		_on_retry_pressed()
 	)
 	pause_mute_btn.pressed.connect(_on_mute_pressed)
+	pause_how_to_btn.pressed.connect(func() -> void: _open_how_to_play("pause"))
 	pause_menu_btn.pressed.connect(func() -> void:
 		set_paused(false)
 		_on_menu_pressed()
@@ -291,7 +301,10 @@ func _ready() -> void:
 	daily_play_btn.pressed.connect(_on_daily_play_pressed)
 	daily_reload_btn.pressed.connect(_on_daily_reload_pressed)
 	title_lore_btn.pressed.connect(_open_lore)
+	title_how_to_btn.pressed.connect(func() -> void: _open_how_to_play("title"))
 	lore_back_btn.pressed.connect(_close_lore)
+	how_to_play_now_btn.pressed.connect(_on_how_to_play_now_pressed)
+	how_to_close_btn.pressed.connect(_close_how_to_play)
 	story_back_btn.pressed.connect(_close_story)
 	streak_claim_btn.pressed.connect(_close_streak)
 	skip_cutscene_btn.pressed.connect(_on_skip_cutscene_pressed)
@@ -315,9 +328,9 @@ func _ready() -> void:
 
 	touch_controls.visible = false
 	if _is_touch:
-		controls_hint.text = "Tap ocean to lob • Tap RELOAD (Gold Bar!) • Tap Special Ability • ❚❚ Pause"
+		controls_hint.text = "Hold & Release to Aim/Throw • Tap RELOAD (Gold Bar!) • Tap Special Ability • ❚❚ Pause"
 	else:
-		controls_hint.text = "Click to Lob • R / Right-Click: Reload (Gold Bar!) • A/D: Strafe • E: Ability • Esc/P: Pause"
+		controls_hint.text = "Hold & Release to Aim/Throw • Right-Click: Cancel/Reload • R: Reload • A/D: Move • E: Ability • Esc/P: Pause"
 
 	# Connect GameState signals
 	GameState.score_changed.connect(_on_score_changed)
@@ -366,6 +379,7 @@ func _ready() -> void:
 	game_over_overlay.visible = false
 	cutscene_overlay.visible = false
 	pause_overlay.visible = false
+	how_to_overlay.visible = false
 
 	_on_score_changed(GameState.score, GameState.best_score)
 	_on_pearls_changed(GameState.pearls, GameState.run_pearls)
@@ -394,6 +408,10 @@ func _emit_strafe(dir: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause_game") and not event.is_echo():
+		if how_to_overlay.visible:
+			_close_how_to_play()
+			get_viewport().set_input_as_handled()
+			return
 		if GameState.phase == GameState.Phase.PLAYING and not cutscene_overlay.visible:
 			toggle_pause()
 			get_viewport().set_input_as_handled()
@@ -1019,6 +1037,66 @@ func _build_lore_entries() -> void:
 		lore_list.add_child(card)
 
 
+func _build_how_to_cards() -> void:
+	for c in how_to_cards.get_children():
+		c.queue_free()
+
+	var cards: Array[Dictionary] = [
+		{
+			"title": "1. HOLD & RELEASE TO THROW",
+			"color": Color(1.0, 0.88, 0.28),
+			"body": "Hold and drag on the ocean to lock in your glowing arc, then release to lob 1 fish grenade. Release carefully — every fish counts!" if _is_touch else "Hold Left-Click (or Space) and move your aim to line up the glowing arc, then release to lob 1 fish grenade. Right-Click while holding cancels your throw.",
+		},
+		{
+			"title": "2. MOVE & DODGE",
+			"color": Color(0.42, 0.96, 1.0),
+			"body": "Use the on-screen Left / Right arrows to slide along the ice ledge and get cleaner shot angles." if _is_touch else "Press A / D or Left / Right Arrow keys to slide along the ice ledge and dodge orca pressure.",
+		},
+		{
+			"title": "3. RELOAD & GOLD BAR",
+			"color": Color(0.45, 1.0, 0.68),
+			"body": "You carry limited fish. Tap RELOAD to refill — tap again when the needle hits the GOLD BAR for +2 bonus fish!" if _is_touch else "You carry limited fish. Press R, Right-Click, or click RELOAD — press again inside the GOLD BAR for +2 bonus fish!",
+		},
+		{
+			"title": "4. SPECIAL ABILITIES & SHOP",
+			"color": Color(0.95, 0.56, 1.0),
+			"body": "Earn Pearls by blasting orcas & rescuing baby seals. Unlock Aegis Shield, Cryo Nova, Fish Barrage & Orbital Cannon in the Shop, then tap the Ability button!",
+		},
+		{
+			"title": "5. QUICK TIPS & PAUSE",
+			"color": Color(1.0, 0.64, 0.30),
+			"body": "Shoot Ice Mines for chain explosions, hit Supply Crates for power-ups, land Direct Hits to refund ammo, and press ❚❚ or Esc / P anytime to pause.",
+		},
+	]
+
+	for entry: Dictionary in cards:
+		var col: Color = entry["color"]
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _make_panel_style(Color(0.07, 0.16, 0.30, 0.94), col, 12, 2))
+
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 3)
+		card.add_child(vb)
+
+		var title_lbl := Label.new()
+		title_lbl.text = str(entry["title"])
+		title_lbl.add_theme_font_override("font", _display_font)
+		title_lbl.add_theme_font_size_override("font_size", 18)
+		title_lbl.add_theme_color_override("font_color", col)
+		vb.add_child(title_lbl)
+
+		var body_lbl := Label.new()
+		body_lbl.text = str(entry["body"])
+		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_lbl.add_theme_font_override("font", _body_font)
+		body_lbl.add_theme_font_size_override("font_size", 14)
+		body_lbl.add_theme_color_override("font_color", Color(0.90, 0.96, 1.0))
+		vb.add_child(body_lbl)
+
+		how_to_cards.add_child(card)
+
+
 func _apply_theme_styles() -> void:
 	var hud_font_sz := 26 if _is_touch else 20
 	var sub_font_sz := 20 if _is_touch else 15
@@ -1202,6 +1280,7 @@ func _apply_theme_styles() -> void:
 	($StreakOverlay/StreakPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.16, 0.34, 0.96), Color(1.0, 0.88, 0.24), 22, 4))
 	($GameOverOverlay/OverPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(modal_bg, Color(1.0, 0.45, 0.22), 22, 4))
 	($PauseOverlay/PauseCenter/PausePanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.12, 0.26, 0.96), Color(1.0, 0.88, 0.32), 22, 4))
+	($HowToPlayOverlay/HowToCenter/HowToPanel as PanelContainer).add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.13, 0.28, 0.97), Color(0.38, 0.94, 1.0), 22, 4))
 
 	var ab_hdr: Label = $ShopOverlay/ShopPanel/ShopVBox/ShopScroll/ShopScrollVBox/AbilitiesTitle
 	ab_hdr.add_theme_font_override("font", _display_font)
@@ -1226,8 +1305,9 @@ func _apply_theme_styles() -> void:
 	_style_button(resume_btn, Color(0.14, 0.58, 0.36), Color(0.20, 0.74, 0.46), Color(0.10, 0.42, 0.26), Color(0.45, 1.0, 0.68), 22)
 	_style_button(restart_btn, Color(0.92, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.76, 0.30, 0.06), Color(1.0, 0.90, 0.32), 20)
 	_style_button(pause_mute_btn, Color(0.12, 0.32, 0.54), Color(0.18, 0.44, 0.72), Color(0.08, 0.24, 0.42), panel_border, 20)
+	_style_button(pause_how_to_btn, Color(0.10, 0.46, 0.62), Color(0.16, 0.60, 0.80), Color(0.08, 0.34, 0.48), Color(0.45, 0.96, 1.0), 20)
 	_style_button(pause_menu_btn, Color(0.20, 0.26, 0.40), Color(0.30, 0.38, 0.56), Color(0.14, 0.18, 0.30), Color(0.66, 0.80, 0.96), 20)
-	for pb: Button in [resume_btn, restart_btn, pause_mute_btn, pause_menu_btn]:
+	for pb: Button in [resume_btn, restart_btn, pause_mute_btn, pause_how_to_btn, pause_menu_btn]:
 		pb.custom_minimum_size = Vector2(0, 48 if not _is_touch else 62)
 
 	var title_lbl: Label = $TitleOverlay/TitlePanel/TitleVBox/TitleLabel
@@ -1267,6 +1347,7 @@ func _apply_theme_styles() -> void:
 		[$SkinsOverlay/SkinsPanel/SkinsVBox/SkinsHeaderRow/SkinsTitle, Color(0.95, 0.56, 1.0), 34],
 		[$LoreOverlay/LorePanel/LoreVBox/LoreTitle, Color(1.0, 0.90, 0.28), 34],
 		[$StreakOverlay/StreakPanel/StreakVBox/StreakTitle, Color(1.0, 0.90, 0.24), 32],
+		[$HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToTitle, Color(0.42, 0.96, 1.0), 32],
 	]:
 		var l: Label = pair[0]
 		l.add_theme_font_override("font", _display_font)
@@ -1275,6 +1356,10 @@ func _apply_theme_styles() -> void:
 
 	($StoryOverlay/StoryPanel/StoryVBox/StorySub as Label).add_theme_font_override("font", _body_font)
 	($StoryOverlay/StoryPanel/StoryVBox/StorySub as Label).add_theme_font_size_override("font_size", 15)
+	var how_to_sub: Label = $HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToSub
+	how_to_sub.add_theme_font_override("font", _body_font)
+	how_to_sub.add_theme_font_size_override("font_size", 15)
+	how_to_sub.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0))
 	daily_date_mod_label.add_theme_font_override("font", _display_font)
 	daily_date_mod_label.add_theme_font_size_override("font_size", 20)
 	daily_date_mod_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.28))
@@ -1312,6 +1397,10 @@ func _apply_theme_styles() -> void:
 	for back_b: Button in [shop_back_btn, skins_back_btn, lore_back_btn, story_back_btn, daily_back_btn, ranks_back_btn]:
 		_style_button(back_b, Color(0.14, 0.34, 0.56), Color(0.20, 0.48, 0.76), Color(0.10, 0.26, 0.44), panel_border, 20)
 		back_b.custom_minimum_size = Vector2(150, 44 if not _is_touch else 58)
+	_style_button(how_to_play_now_btn, Color(0.96, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.80, 0.30, 0.06), Color(1.0, 0.92, 0.38), 20)
+	how_to_play_now_btn.custom_minimum_size = Vector2(220, 48 if not _is_touch else 62)
+	_style_button(how_to_close_btn, Color(0.14, 0.34, 0.56), Color(0.20, 0.48, 0.76), Color(0.10, 0.26, 0.44), panel_border, 20)
+	how_to_close_btn.custom_minimum_size = Vector2(140, 48 if not _is_touch else 62)
 
 	_style_button(daily_play_btn, Color(0.96, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.80, 0.30, 0.06), Color(1.0, 0.92, 0.38), 20)
 	daily_play_btn.custom_minimum_size = Vector2(200, 48 if not _is_touch else 62)
@@ -1360,6 +1449,7 @@ func _apply_theme_styles() -> void:
 	_style_button(title_ranks_btn, Color(0.62, 0.36, 0.08), Color(0.80, 0.48, 0.12), Color(0.46, 0.26, 0.05), Color(1.0, 0.80, 0.28), 17)
 	_style_button(title_daily_board_btn, Color(0.10, 0.42, 0.72), Color(0.16, 0.56, 0.90), Color(0.08, 0.30, 0.54), Color(0.42, 0.94, 1.0), 17)
 	_style_button(title_lore_btn, Color(0.56, 0.42, 0.10), Color(0.74, 0.54, 0.14), Color(0.42, 0.30, 0.06), Color(1.0, 0.88, 0.36), 17)
+	_style_button(title_how_to_btn, Color(0.10, 0.48, 0.62), Color(0.16, 0.62, 0.80), Color(0.08, 0.36, 0.48), Color(0.48, 0.96, 1.0), 17)
 	_style_button(next_chapter_btn, Color(0.16, 0.62, 0.34), Color(0.22, 0.78, 0.44), Color(0.12, 0.46, 0.24), Color(0.48, 1.0, 0.72), 22)
 	_style_button(retry_btn, Color(0.96, 0.42, 0.10), Color(1.0, 0.56, 0.16), Color(0.80, 0.30, 0.06), Color(1.0, 0.92, 0.38), 22)
 	_style_button(over_shop_btn, Color(0.10, 0.52, 0.44), Color(0.14, 0.68, 0.56), Color(0.08, 0.38, 0.32), Color(0.45, 1.0, 0.78), 22)
@@ -1367,7 +1457,7 @@ func _apply_theme_styles() -> void:
 
 	var btn_h := 50 if not _is_touch else 66
 	start_btn.custom_minimum_size = Vector2(300, btn_h)
-	for ab: Button in [title_shop_btn, title_skins_btn, title_ranks_btn, title_daily_board_btn, title_lore_btn]:
+	for ab: Button in [title_shop_btn, title_skins_btn, title_ranks_btn, title_daily_board_btn, title_lore_btn, title_how_to_btn]:
 		ab.custom_minimum_size = Vector2(0, 42 if not _is_touch else 56)
 	next_chapter_btn.custom_minimum_size = Vector2(180, 52 if not _is_touch else 66)
 	retry_btn.custom_minimum_size = Vector2(150, 52 if not _is_touch else 66)
@@ -1460,6 +1550,7 @@ func _hide_all_modals() -> void:
 	shop_overlay.visible = false
 	game_over_overlay.visible = false
 	pause_overlay.visible = false
+	how_to_overlay.visible = false
 
 
 func _open_shop(from_where: String) -> void:
@@ -1528,6 +1619,9 @@ func _close_daily() -> void:
 func _on_daily_play_pressed() -> void:
 	AudioManager.play_sfx("click", -3.0, 1.0, 1.06)
 	daily_overlay.visible = false
+	if not GameState.has_seen_how_to_play:
+		_open_how_to_play("start_daily")
+		return
 	GameState.select_mode(int(GameState.GameMode.DAILY))
 	GameState.start_new_run()
 
@@ -1555,6 +1649,45 @@ func _close_lore() -> void:
 	AudioManager.play_sfx("click", -3.0, 0.95, 1.02)
 	lore_overlay.visible = false
 	title_overlay.visible = true
+
+
+func _open_how_to_play(from_where: String) -> void:
+	AudioManager.play_sfx("click", -3.0, 1.0, 1.05)
+	_how_to_return_target = from_where
+	if from_where == "pause":
+		pause_overlay.visible = false
+		how_to_play_now_btn.visible = false
+		how_to_close_btn.text = "BACK TO PAUSE"
+	elif from_where == "start_run" or from_where == "start_daily":
+		_hide_all_modals()
+		how_to_play_now_btn.visible = true
+		how_to_play_now_btn.text = "GOT IT — PLAY!"
+		how_to_close_btn.text = "BACK"
+	else:
+		_hide_all_modals()
+		how_to_play_now_btn.visible = false
+		how_to_close_btn.text = "BACK"
+	how_to_overlay.visible = true
+
+
+func _close_how_to_play() -> void:
+	AudioManager.play_sfx("click", -3.0, 0.95, 1.02)
+	how_to_overlay.visible = false
+	if _how_to_return_target == "pause":
+		pause_overlay.visible = true
+	elif _how_to_return_target == "start_daily":
+		daily_overlay.visible = true
+	else:
+		title_overlay.visible = true
+
+
+func _on_how_to_play_now_pressed() -> void:
+	AudioManager.play_sfx("click", -3.0, 1.02, 1.08)
+	GameState.mark_how_to_play_seen()
+	how_to_overlay.visible = false
+	if _how_to_return_target == "start_daily":
+		GameState.select_mode(int(GameState.GameMode.DAILY))
+	GameState.start_new_run()
 
 
 func _on_daily_streak_popup(streak_days: int, pearl_bonus: int) -> void:
@@ -1603,6 +1736,7 @@ func _reset_gameplay_hud() -> void:
 	touch_controls.visible = false
 	cutscene_overlay.visible = false
 	pause_overlay.visible = false
+	how_to_overlay.visible = false
 	_last_ammo_color_key = -1
 	_last_reload_btn_text = ""
 	_last_orbital_ready = -1
@@ -1638,6 +1772,9 @@ func _on_start_pressed() -> void:
 	AudioManager.play_sfx("click", -3.0, 1.0, 1.05)
 	if GameState.selected_mode == GameState.GameMode.STORY:
 		_open_story()
+		return
+	if not GameState.has_seen_how_to_play:
+		_open_how_to_play("start_run")
 		return
 	GameState.start_new_run()
 

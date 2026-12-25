@@ -403,6 +403,7 @@ var unlocked_skins: Array[String] = ["aviator"]
 var selected_skin: String = "aviator"
 var unlocked_abilities: Array[String] = []
 var selected_ability: String = ""
+var has_seen_how_to_play: bool = false
 
 # Daily Challenge state
 var daily_best_date: String = ""
@@ -512,6 +513,7 @@ func _build_save_dict() -> Dictionary:
 		"selectedSkin": selected_skin,
 		"unlockedAbilities": unlocked_abilities.duplicate(),
 		"selectedAbility": selected_ability,
+		"hasSeenHowToPlay": has_seen_how_to_play,
 		"dailyBestDate": daily_best_date,
 		"dailyBestScore": daily_best_score,
 		"dailyMedalsClaimed": daily_medals_claimed.duplicate(),
@@ -594,6 +596,7 @@ func _load_save_data() -> void:
 			selected_ability = unlocked_abilities[0]
 		else:
 			selected_ability = ""
+		has_seen_how_to_play = bool(raw.get("hasSeenHowToPlay", false))
 
 		daily_best_date = str(raw.get("dailyBestDate", ""))
 		daily_best_score = _finite_int(raw.get("dailyBestScore", 0), 0)
@@ -1249,6 +1252,12 @@ func consume_freeze_grenade() -> bool:
 	freeze_grenade_charges -= 1
 	_emit_powerups()
 	return true
+
+
+func mark_how_to_play_seen() -> void:
+	if not has_seen_how_to_play:
+		has_seen_how_to_play = true
+		save_progress()
 
 
 func is_ability_unlocked(ability_id: String) -> bool:

@@ -1,0 +1,13 @@
+{
+  "name": "glacier-grenadier",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Glacier Grenadier (Godot 4.5.2) local dev preview server and static Web export host.",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node --check server.mjs",
+    "lint": "node --check server.mjs"
+  }
+}

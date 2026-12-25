@@ -11,9 +11,11 @@ const HELD_FISH_SCENE: PackedScene = preload("res://assets/models/fish_grenade.g
 
 var aim_target: Vector3 = Vector3(0.0, 0.2, -16.0)
 var touch_strafe_dir: float = 0.0
+var is_holding_aim: bool = false
 
 var _cooldown_timer: float = 0.0
 var _throw_anim_t: float = 0.0
+var _aim_hold_blend: float = 0.0
 var _throw_power_mult: float = 1.0
 var _waddle_t: float = 0.0
 var _celebrate_t: float = 0.0
@@ -446,6 +448,15 @@ func _process(delta: float) -> void:
 	var sy := 1.0 + sin(_idle_t * 3.0) * 0.025
 	var sxz := 1.0 - sin(_idle_t * 3.0) * 0.012
 
+	var want_windup := is_holding_aim and GameState.phase == GameState.Phase.PLAYING and (not GameState.fish_reloading) and GameState.fish_in_mag > 0 and _throw_anim_t <= 0.0
+	_aim_hold_blend = lerpf(_aim_hold_blend, 1.0 if want_windup else 0.0, clampf(delta * 10.0, 0.0, 1.0))
+	if _aim_hold_blend > 0.005:
+		pitch += _aim_hold_blend * 0.26
+		extra_yaw -= _aim_hold_blend * 0.24
+		extra_z += _aim_hold_blend * 0.14
+		sy *= 1.0 - _aim_hold_blend * 0.10
+		sxz *= 1.0 + _aim_hold_blend * 0.08
+
 	if _throw_anim_t > 0.0:
 		_throw_anim_t = maxf(0.0, _throw_anim_t - delta * 5.8)
 		var p := 1.0 - _throw_anim_t
@@ -499,9 +510,11 @@ func _process(delta: float) -> void:
 			_update_held_fish_material(mat_key)
 			var base_fs := 1.18 if is_mega_ready else (0.98 if is_freeze_ready else (0.95 if is_cluster_ready else 0.85))
 			var pop_s := sin(_held_fish_pop_t * PI) * 0.36
-			var fs := base_fs + pop_s + (sin(_idle_t * 9.0) * 0.06 if (is_mega_ready or is_freeze_ready or is_cluster_ready) else 0.0)
-			_held_fish.position = _held_fish_base_pos + Vector3(0.0, sin(_idle_t * 3.8) * 0.05, 0.0)
-			_held_fish.rotation.x = lerpf(_held_fish.rotation.x, 0.18 + sin(_idle_t * 3.0) * 0.08, clampf(delta * 12.0, 0.0, 1.0))
+			var aim_s := _aim_hold_blend * 0.14
+			var fs := base_fs + pop_s + aim_s + (sin(_idle_t * 9.0) * 0.06 if (is_mega_ready or is_freeze_ready or is_cluster_ready) else 0.0)
+			var hold_off := Vector3(0.08 * _aim_hold_blend, 0.18 * _aim_hold_blend, 0.24 * _aim_hold_blend)
+			_held_fish.position = _held_fish_base_pos + hold_off + Vector3(0.0, sin(_idle_t * 3.8) * 0.05, 0.0)
+			_held_fish.rotation.x = lerpf(_held_fish.rotation.x, 0.18 + _aim_hold_blend * 0.35 + sin(_idle_t * 3.0) * 0.08, clampf(delta * 12.0, 0.0, 1.0))
 			_held_fish.rotation.z = lerpf(_held_fish.rotation.z, -0.20, clampf(delta * 12.0, 0.0, 1.0))
 			_held_fish.scale = Vector3(fs, fs, fs)
 

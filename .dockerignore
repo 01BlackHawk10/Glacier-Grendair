@@ -7,4 +7,6 @@ dist
 src
 build
 bun.lock
+package.json
+server.mjs
 *.md

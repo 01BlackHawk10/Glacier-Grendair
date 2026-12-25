@@ -770,10 +770,11 @@ text = "Survive escalating waves of orcas, ice-mines, and live events."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="TitleActions" type="HBoxContainer" parent="TitleOverlay/TitlePanel/TitleVBox"]
+[node name="TitleActions" type="GridContainer" parent="TitleOverlay/TitlePanel/TitleVBox"]
 layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 8
+columns = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
 [node name="TitleShopBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
 layout_mode = 2
@@ -805,6 +806,12 @@ size_flags_horizontal = 3
 focus_mode = 0
 text = "LORE"
 
+[node name="TitleHowToBtn" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox/TitleActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "HOW TO PLAY"
+
 [node name="StartButton" type="Button" parent="TitleOverlay/TitlePanel/TitleVBox"]
 layout_mode = 2
 size_flags_horizontal = 4
@@ -813,7 +820,7 @@ text = "START BLASTING!"
 
 [node name="ControlsHint" type="Label" parent="TitleOverlay/TitlePanel/TitleVBox"]
 layout_mode = 2
-text = "Click to Lob • R / Right-Click: Reload • A/D: Strafe • E: Special Ability • Esc/P: Pause"
+text = "Hold & Release to Aim/Throw • Right-Click: Cancel/Reload • R: Reload • A/D: Move • E: Ability • Esc/P: Pause"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -1499,7 +1506,83 @@ layout_mode = 2
 focus_mode = 0
 text = "SFX: ON"
 
+[node name="PauseHowToBtn" type="Button" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
+layout_mode = 2
+focus_mode = 0
+text = "HOW TO PLAY"
+
 [node name="PauseMenuBtn" type="Button" parent="PauseOverlay/PauseCenter/PausePanel/PauseVBox"]
 layout_mode = 2
 focus_mode = 0
 text = "MAIN MENU"
+
+[node name="HowToPlayOverlay" type="Control" parent="."]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HowToDim" type="ColorRect" parent="HowToPlayOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.06, 0.14, 0.74)
+
+[node name="HowToCenter" type="CenterContainer" parent="HowToPlayOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="HowToPanel" type="PanelContainer" parent="HowToPlayOverlay/HowToCenter"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+
+[node name="HowToVBox" type="VBoxContainer" parent="HowToPlayOverlay/HowToCenter/HowToPanel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HowToTitle" type="Label" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox"]
+layout_mode = 2
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+
+[node name="HowToSub" type="Label" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox"]
+layout_mode = 2
+text = "Quick field guide before you launch your first fish grenade!"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HowToScroll" type="ScrollContainer" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox"]
+custom_minimum_size = Vector2(640, 360)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="HowToCards" type="VBoxContainer" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="HowToButtons" type="HBoxContainer" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="HowToPlayNowBtn" type="Button" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "GOT IT — PLAY!"
+
+[node name="HowToCloseBtn" type="Button" parent="HowToPlayOverlay/HowToCenter/HowToPanel/HowToVBox/HowToButtons"]
+layout_mode = 2
+focus_mode = 0
+text = "BACK"
