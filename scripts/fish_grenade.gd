@@ -88,8 +88,26 @@ func launch(start_pos: Vector3, init_vel: Vector3, grav: float, mega: bool = fal
 			_apply_mat_recursive(_mesh_pivot, mat)
 	else:
 		blast_radius = 4.3 * radius_mult
-		spin_speed = 6.5
+		var sdef := GameState.get_skin_def(GameState.selected_skin)
+		spin_speed = float(sdef.get("grenade_spin", 6.5))
 		_base_scale = Vector3.ONE
+		if _mesh_pivot != null:
+			_mesh_pivot.scale = _base_scale
+			var tkey := str(sdef.get("grenade_tex", "metal"))
+			var gtex: Texture2D = TexCache.TEX_METAL_HAZARD
+			match tkey:
+				"ice": gtex = TexCache.TEX_ICE_SNOW
+				"rock": gtex = TexCache.TEX_VOLCANIC_ROCK
+				"neon": gtex = TexCache.TEX_NEON_CIRCUIT
+				"gear": gtex = TexCache.TEX_PENGUIN_GEAR
+			var gmat := TexCache.get_textured_material(
+				"grenade_skin_" + GameState.selected_skin, gtex,
+				sdef.get("grenade_albedo", Color(1.0, 0.72, 0.28)) as Color,
+				0.26, 0.36, Vector3(1.05, 1.05, 1.05),
+				sdef.get("grenade_emission", Color.BLACK) as Color,
+				float(sdef.get("grenade_emission_str", 0.4))
+			)
+			_apply_mat_recursive(_mesh_pivot, gmat)
 
 
 func _apply_mat_recursive(node: Node, mat: Material) -> void:

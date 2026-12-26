@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const PENGUIN_SCRIPT: GDScript = preload("res://scripts/penguin_player.gd")
 const PENGUIN_GLB: PackedScene = preload("res://assets/models/penguin.glb")
+const FISH_GLB: PackedScene = preload("res://assets/models/fish_grenade.glb")
 
 var _display_font: FontVariation
 var _body_font: FontVariation
@@ -222,6 +223,10 @@ var _preview_skin_id: String = "aviator"
 var _preview_pivot: Node3D = null
 var _preview_penguin_model: Node3D = null
 var _preview_skin_accessories: Node3D = null
+var _preview_fish: Node3D = null
+var _preview_base_ring: MeshInstance3D = null
+var _preview_ring_mat: StandardMaterial3D = null
+var _preview_anim_t: float = 0.0
 var _last_ammo_color_key: int = -1
 var _last_reload_btn_text: String = ""
 var _last_orbital_ab_id: String = ""
@@ -705,10 +710,10 @@ func _setup_skin_preview() -> void:
 	skin_preview_viewport.add_child(light)
 
 	var cam := Camera3D.new()
-	cam.fov = 38.0
-	cam.position = Vector3(0.0, 1.75, 4.35)
+	cam.fov = 40.0
+	cam.position = Vector3(0.0, 1.92, 5.25)
 	skin_preview_viewport.add_child(cam)
-	cam.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
+	cam.look_at(Vector3(0.0, 1.15, 0.0), Vector3.UP)
 
 	_preview_pivot = Node3D.new()
 	_preview_pivot.name = "PreviewPivot"
@@ -724,6 +729,31 @@ func _setup_skin_preview() -> void:
 	_preview_skin_accessories.name = "PreviewAccessories"
 	_preview_pivot.add_child(_preview_skin_accessories)
 
+	# Glowing accent pedestal ring under the penguin
+	_preview_base_ring = MeshInstance3D.new()
+	var prm := TorusMesh.new()
+	prm.inner_radius = 1.02
+	prm.outer_radius = 1.20
+	prm.rings = 20
+	prm.ring_segments = 5
+	_preview_ring_mat = StandardMaterial3D.new()
+	_preview_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_preview_ring_mat.albedo_color = Color(0.96, 0.56, 0.18)
+	prm.material = _preview_ring_mat
+	_preview_base_ring.mesh = prm
+	_preview_base_ring.position = Vector3(0.0, 0.06, 0.0)
+	_preview_base_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	skin_preview_viewport.add_child(_preview_base_ring)
+
+	# Floating signature Fish Grenade orbiting right beside the penguin
+	_preview_fish = FISH_GLB.instantiate() as Node3D
+	if _preview_fish != null:
+		_preview_fish.name = "PreviewFish"
+		_preview_fish.position = Vector3(1.18, 1.38, -0.35)
+		_preview_fish.scale = Vector3(0.86, 0.86, 0.86)
+		TexCache.disable_shadows_recursive(_preview_fish)
+		_preview_pivot.add_child(_preview_fish)
+
 	_preview_skin_id = GameState.selected_skin
 	_update_skin_preview(_preview_skin_id)
 	skin_preview_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -735,12 +765,19 @@ func _update_skin_preview(sid: String) -> void:
 	_preview_skin_id = sid
 	if _preview_penguin_model != null and _preview_skin_accessories != null:
 		PENGUIN_SCRIPT.apply_skin_to(_preview_penguin_model, _preview_skin_accessories, sid)
+		PENGUIN_SCRIPT.animate_skin_accessories(_preview_skin_accessories, sid, _preview_anim_t, false)
 
 	var def: Dictionary = GameState.SKIN_DEFS[sid]
 	var accent: Color = def["accent"]
-	preview_name_label.text = str(def["name"])
+	if _preview_ring_mat != null:
+		_preview_ring_mat.albedo_color = accent.lightened(0.18)
+	if _preview_fish != null:
+		PENGUIN_SCRIPT._set_mat_rec_static(_preview_fish, PENGUIN_SCRIPT.get_skin_grenade_material(sid))
+	var tag := str(def.get("tag", ""))
+	var traits := str(def.get("traits", ""))
+	preview_name_label.text = "[%s] %s" % [tag, str(def["name"])] if not tag.is_empty() else str(def["name"])
 	preview_name_label.add_theme_color_override("font_color", accent.lightened(0.24))
-	preview_desc_label.text = str(def["desc"])
+	preview_desc_label.text = "%s\n%s" % [str(def["desc"]), traits] if not traits.is_empty() else str(def["desc"])
 
 	var unlocked := GameState.is_skin_unlocked(sid)
 	var equipped := (GameState.selected_skin == sid)
@@ -793,7 +830,9 @@ func _build_skin_cards() -> void:
 
 		var cost_lbl := Label.new()
 		var cost: int = int(def["cost"])
-		cost_lbl.text = "FREE" if cost == 0 else ("%d PEARLS" % cost)
+		var stag := str(def.get("tag", ""))
+		var price_txt := "FREE" if cost == 0 else ("%d PEARLS" % cost)
+		cost_lbl.text = "%s • %s" % [stag, price_txt] if not stag.is_empty() else price_txt
 		cost_lbl.add_theme_font_override("font", _body_font)
 		cost_lbl.add_theme_font_size_override("font_size", 12)
 		cost_lbl.add_theme_color_override("font_color", Color(0.76, 0.90, 1.0))
@@ -2256,7 +2295,27 @@ func _on_popup_requested(world_pos: Vector3, text: String, color: Color, big: bo
 
 func _process(delta: float) -> void:
 	if skins_overlay.visible and _preview_pivot != null:
+		_preview_anim_t += delta
 		_preview_pivot.rotation.y += delta * 1.15
+		var p_bob := 0.0
+		if _preview_skin_id == "emperor":
+			p_bob = 0.22 + sin(_preview_anim_t * 2.1) * 0.14
+		elif _preview_skin_id == "starlight":
+			p_bob = 0.16 + sin(_preview_anim_t * 1.9) * 0.12
+		elif _preview_skin_id == "cyber":
+			p_bob = 0.08 + sin(_preview_anim_t * 4.8) * 0.06
+		else:
+			p_bob = absf(sin(_preview_anim_t * 2.4)) * 0.06
+		_preview_pivot.position.y = p_bob
+		if _preview_skin_accessories != null:
+			PENGUIN_SCRIPT.animate_skin_accessories(_preview_skin_accessories, _preview_skin_id, _preview_anim_t, false)
+		if _preview_fish != null:
+			_preview_fish.position.y = 1.38 + sin(_preview_anim_t * 3.4) * 0.16
+			_preview_fish.rotation.y = _preview_anim_t * 2.8
+			_preview_fish.rotation.z = sin(_preview_anim_t * 2.6) * 0.24
+		if _preview_base_ring != null:
+			var rs := 1.0 + sin(_preview_anim_t * 3.0) * 0.04
+			_preview_base_ring.scale = Vector3(rs, 1.0, rs)
 	if get_tree().paused:
 		return
 	if _flash_alpha > 0.0:

@@ -142,8 +142,9 @@ func _build_vfx() -> void:
 	_fire_sphere = MeshInstance3D.new()
 	_fire_sphere.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fire_sphere.mesh = _shared_fire_mesh
+	var skin_blast: Color = GameState.get_skin_def(GameState.selected_skin).get("blast_color", Color(1.0, 0.72, 0.24)) as Color
 	var fire_col := Color(0.18, 0.86, 1.0, 0.92) if _is_freeze else (
-		Color(1.0, 0.28, 0.02, 0.96) if _is_mega else Color(1.0, 0.46, 0.04, 0.94)
+		Color(1.0, 0.28, 0.02, 0.96) if _is_mega else Color(1.0, 0.46, 0.04, 0.94).lerp(Color(skin_blast.r, skin_blast.g, skin_blast.b, 0.94), 0.48)
 	)
 	_fire_mat = _make_vibrant_mat(fire_col, true, true)
 	_fire_sphere.material_override = _fire_mat
@@ -154,7 +155,7 @@ func _build_vfx() -> void:
 	_shock_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shock_ring.mesh = _shared_ring_mesh
 	var ring1_col := Color(0.42, 0.96, 1.0, 0.96) if _is_freeze else (
-		Color(1.0, 0.82, 0.24, 0.98) if _is_mega else Color(0.92, 0.99, 1.0, 0.95)
+		Color(1.0, 0.82, 0.24, 0.98) if _is_mega else Color(skin_blast.r, skin_blast.g, skin_blast.b, 0.95).lightened(0.22)
 	)
 	_ring_mat = _make_vibrant_mat(ring1_col, true, _is_mega or _is_freeze)
 	_shock_ring.material_override = _ring_mat

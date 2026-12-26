@@ -129,6 +129,7 @@ func _ready() -> void:
 
 	if penguin != null and penguin.has_signal("grenade_thrown"):
 		penguin.grenade_thrown.connect(_on_grenade_thrown)
+	GameState.skin_changed.connect(func(_sid: String) -> void: _last_reticle_mode = -1)
 
 	GameState.game_started.connect(_on_game_started)
 	GameState.game_over_triggered.connect(_on_game_over)
@@ -1361,8 +1362,13 @@ func _update_arc_preview(delta: float) -> void:
 			_arc_dot_mat.albedo_color = f_col.lightened(0.15) if holding else f_col
 		elif _last_reticle_mode != 0 + hold_tag:
 			_last_reticle_mode = 0 + hold_tag
-			_reticle_mat.albedo_color = Color(1.0, 0.94, 0.22, 1.0) if holding else Color(1.0, 0.34, 0.08, 0.68)
-			_arc_dot_mat.albedo_color = Color(1.0, 0.98, 0.46) if holding else Color(1.0, 0.88, 0.22)
+			var sk_acc: Color = GameState.get_skin_def(GameState.selected_skin).get("accent", Color(1.0, 0.86, 0.24)) as Color
+			var r_hold := sk_acc.lightened(0.28)
+			var r_idle := Color(1.0, 0.34, 0.08).lerp(sk_acc, 0.55)
+			var d_hold := sk_acc.lightened(0.42)
+			var d_idle := Color(1.0, 0.88, 0.22).lerp(sk_acc, 0.45)
+			_reticle_mat.albedo_color = Color(r_hold.r, r_hold.g, r_hold.b, 1.0) if holding else Color(r_idle.r, r_idle.g, r_idle.b, 0.72)
+			_arc_dot_mat.albedo_color = d_hold if holding else d_idle
 
 
 func _update_spawners(delta: float) -> void:
