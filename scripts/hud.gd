@@ -711,17 +711,19 @@ func _setup_skin_preview() -> void:
 
 	var cam := Camera3D.new()
 	cam.fov = 40.0
-	cam.position = Vector3(0.0, 1.92, 5.25)
+	cam.position = Vector3(0.0, 2.02, 5.75)
 	skin_preview_viewport.add_child(cam)
-	cam.look_at(Vector3(0.0, 1.15, 0.0), Vector3.UP)
+	cam.look_at(Vector3(0.0, 1.18, 0.0), Vector3.UP)
 
 	_preview_pivot = Node3D.new()
 	_preview_pivot.name = "PreviewPivot"
+	_preview_pivot.rotation.y = PI
 	skin_preview_viewport.add_child(_preview_pivot)
 
 	_preview_penguin_model = PENGUIN_GLB.instantiate() as Node3D
 	if _preview_penguin_model != null:
-		_preview_penguin_model.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+		_preview_penguin_model.rotation_degrees = Vector3.ZERO
+		_preview_penguin_model.scale = Vector3(1.15, 1.15, 1.15)
 		TexCache.disable_shadows_recursive(_preview_penguin_model)
 		_preview_pivot.add_child(_preview_penguin_model)
 

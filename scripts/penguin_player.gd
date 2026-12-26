@@ -173,6 +173,71 @@ static func _set_mat_rec_static(node: Node, mat: Material) -> void:
 		_set_mat_rec_static(c, mat)
 
 
+static func _set_node_visible_rec(node: Node, vis: bool) -> void:
+	if not is_instance_valid(node) or node.is_queued_for_deletion():
+		return
+	if node is Node3D:
+		(node as Node3D).visible = vis
+	for c in node.get_children():
+		_set_node_visible_rec(c, vis)
+
+
+static func _reset_penguin_parts(node: Node) -> void:
+	if not is_instance_valid(node) or node.is_queued_for_deletion():
+		return
+	if node is Node3D:
+		(node as Node3D).visible = true
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = null
+	for c in node.get_children():
+		_reset_penguin_parts(c)
+
+
+static func _style_penguin_parts(penguin_model: Node, part_mats: Dictionary, hide_prefixes: Array[String]) -> void:
+	_reset_penguin_parts(penguin_model)
+	_apply_part_rules_rec(penguin_model, part_mats, hide_prefixes)
+
+
+static func _apply_part_rules_rec(node: Node, part_mats: Dictionary, hide_prefixes: Array[String]) -> void:
+	if not is_instance_valid(node) or node.is_queued_for_deletion():
+		return
+	var nname := String(node.name)
+	for hp: String in hide_prefixes:
+		if nname.begins_with(hp):
+			_set_node_visible_rec(node, false)
+			return
+	for pk in part_mats.keys():
+		var prefix := String(pk)
+		if nname.begins_with(prefix):
+			var mat: Material = part_mats[pk]
+			_set_mat_rec_static(node, mat)
+			break
+	for c in node.get_children():
+		_apply_part_rules_rec(c, part_mats, hide_prefixes)
+
+
+static func get_skin_body_scale(skin_id: String) -> Vector3:
+	match skin_id:
+		"commando":
+			return Vector3(1.06, 0.98, 1.04)
+		"viking":
+			return Vector3(1.13, 0.96, 1.09)
+		"ninja":
+			return Vector3(0.89, 1.05, 0.89)
+		"magma":
+			return Vector3(1.14, 1.08, 1.12)
+		"cyber":
+			return Vector3(0.97, 1.07, 0.95)
+		"starlight":
+			return Vector3(1.06, 1.02, 1.06)
+		"golden":
+			return Vector3(1.04, 1.10, 1.02)
+		"emperor":
+			return Vector3(1.05, 1.16, 1.05)
+		_:
+			return Vector3.ONE
+
+
 static func _make_acc_mat_static(cache_key: String, tex: Texture2D, albedo: Color, emission: Color = Color.BLACK, emission_str: float = 0.0, metallic: float = 0.1, roughness: float = 0.35) -> StandardMaterial3D:
 	return TexCache.get_textured_material(
 		cache_key, tex, albedo, roughness, metallic,
@@ -192,38 +257,63 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 		skin_accessories.remove_child(c)
 		c.queue_free()
 
+	var bs := get_skin_body_scale(skin_id)
+	penguin_model.scale = Vector3(1.15 * bs.x, 1.15 * bs.y, 1.15 * bs.z)
+	skin_accessories.scale = bs
+
 	match skin_id:
 		"aviator":
-			_set_mat_rec_static(penguin_model, null)
+			# Classic brown leather flight cap, brass goggles, red scarf, white belly, orange beak & feet
+			_reset_penguin_parts(penguin_model)
 
-			# Brass wing-pack & spinning tail propeller
+			# Wide vintage biplane wing-pack on back
+			var wing_mat := _make_acc_mat_static("skin_aviator_wing", TexCache.TEX_PENGUIN_GEAR, Color(0.56, 0.34, 0.16), Color(0.92, 0.56, 0.16), 0.16, 0.28, 0.42)
+			var brass_mat := _make_acc_mat_static("skin_aviator_brass", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.80, 0.24), Color(1.0, 0.68, 0.14), 0.38, 0.86, 0.18)
+
+			var wing_bar := MeshInstance3D.new()
+			var wbm := BoxMesh.new()
+			wbm.size = Vector3(2.35, 0.10, 0.46)
+			wbm.material = wing_mat
+			wing_bar.mesh = wbm
+			wing_bar.position = Vector3(0.0, 1.32, 0.64)
+			skin_accessories.add_child(wing_bar)
+
+			for side in [-1.0, 1.0]:
+				var tip := MeshInstance3D.new()
+				var tm := BoxMesh.new()
+				tm.size = Vector3(0.18, 0.12, 0.48)
+				tm.material = _make_acc_mat_static("skin_aviator_tip", TexCache.TEX_PENGUIN_GEAR, Color(0.92, 0.20, 0.18), Color(0.92, 0.22, 0.18), 0.28)
+				tip.mesh = tm
+				tip.position = Vector3(side * 1.18, 1.32, 0.64)
+				skin_accessories.add_child(tip)
+
 			var pack := MeshInstance3D.new()
 			var pm := BoxMesh.new()
-			pm.size = Vector3(0.56, 0.50, 0.26)
-			pm.material = _make_acc_mat_static("skin_aviator_pack", TexCache.TEX_METAL_HAZARD, Color(0.54, 0.34, 0.16), Color(0.92, 0.56, 0.16), 0.22, 0.65, 0.30)
+			pm.size = Vector3(0.54, 0.50, 0.28)
+			pm.material = wing_mat
 			pack.mesh = pm
-			pack.position = Vector3(0.0, 1.38, 0.64)
+			pack.position = Vector3(0.0, 1.32, 0.72)
 			skin_accessories.add_child(pack)
 
+			# Spinning brass tail propeller
 			var prop_hub := Node3D.new()
 			prop_hub.name = "PropHub"
-			prop_hub.position = Vector3(0.0, 1.38, 0.82)
-			var b_mat := _make_acc_mat_static("skin_aviator_prop", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.82, 0.26), Color(1.0, 0.72, 0.18), 0.45, 0.85, 0.18)
+			prop_hub.position = Vector3(0.0, 1.32, 0.90)
 			for rot_z in [0.0, PI * 0.5]:
 				var blade := MeshInstance3D.new()
 				var bm := BoxMesh.new()
-				bm.size = Vector3(1.18, 0.13, 0.06)
-				bm.material = b_mat
+				bm.size = Vector3(1.16, 0.14, 0.06)
+				bm.material = brass_mat
 				blade.mesh = bm
 				blade.rotation.z = rot_z
 				prop_hub.add_child(blade)
 			var cap := MeshInstance3D.new()
 			var cm := SphereMesh.new()
-			cm.radius = 0.12
-			cm.height = 0.24
+			cm.radius = 0.13
+			cm.height = 0.26
 			cm.radial_segments = 8
 			cm.rings = 4
-			cm.material = b_mat
+			cm.material = brass_mat
 			cap.mesh = cm
 			prop_hub.add_child(cap)
 			skin_accessories.add_child(prop_hub)
@@ -231,51 +321,94 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 			# Fluttering red aviator scarf tail
 			var scarf_pivot := Node3D.new()
 			scarf_pivot.name = "ScarfTail"
-			scarf_pivot.position = Vector3(0.24, 1.66, 0.48)
-			var sc_mat := _make_acc_mat_static("skin_aviator_scarf", TexCache.TEX_PENGUIN_GEAR, Color(0.94, 0.20, 0.20), Color(0.96, 0.26, 0.20), 0.35, 0.05, 0.45)
+			scarf_pivot.position = Vector3(0.24, 1.48, 0.56)
+			var sc_mat := _make_acc_mat_static("skin_aviator_scarf", TexCache.TEX_PENGUIN_GEAR, Color(0.95, 0.18, 0.18), Color(0.96, 0.24, 0.18), 0.32, 0.05, 0.45)
 			var sc := MeshInstance3D.new()
 			var scm := BoxMesh.new()
-			scm.size = Vector3(0.26, 0.12, 0.96)
+			scm.size = Vector3(0.28, 0.10, 0.98)
 			scm.material = sc_mat
 			sc.mesh = scm
-			sc.position = Vector3(0.0, -0.06, 0.46)
+			sc.position = Vector3(0.0, -0.05, 0.46)
 			scarf_pivot.add_child(sc)
 			var sc_tip := MeshInstance3D.new()
 			var sctm := BoxMesh.new()
-			sctm.size = Vector3(0.22, 0.10, 0.48)
+			sctm.size = Vector3(0.22, 0.09, 0.48)
 			sctm.material = sc_mat
 			sc_tip.mesh = sctm
-			sc_tip.position = Vector3(0.04, -0.14, 1.02)
+			sc_tip.position = Vector3(0.05, -0.14, 1.02)
 			scarf_pivot.add_child(sc_tip)
 			skin_accessories.add_child(scarf_pivot)
 
 		"commando":
-			var body_mat := _make_acc_mat_static("skin_commando_body", TexCache.TEX_PENGUIN_GEAR, Color(0.82, 0.94, 0.98), Color(0.24, 0.78, 1.0), 0.18, 0.18, 0.36)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Frost-white & tactical slate armor, flat blue beret, wide cyan visor, cryo-tanks, sweeping radar!
+			var slate := _make_acc_mat_static("skin_cmd_slate", TexCache.TEX_PENGUIN_GEAR, Color(0.18, 0.30, 0.40), Color(0.08, 0.30, 0.42), 0.12, 0.35, 0.40)
+			var snow := _make_acc_mat_static("skin_cmd_snow", TexCache.TEX_ICE_SNOW, Color(0.88, 0.96, 1.0), Color(0.32, 0.72, 0.90), 0.10, 0.12, 0.46)
+			var cyan_glow := _make_acc_mat_static("skin_cmd_cyan", TexCache.TEX_NEON_CIRCUIT, Color(0.20, 0.95, 1.0), Color(0.18, 0.94, 1.0), 1.65, 0.5, 0.12)
+			var gear_dk := _make_acc_mat_static("skin_cmd_gear", TexCache.TEX_METAL_HAZARD, Color(0.12, 0.18, 0.24), Color.BLACK, 0.0, 0.65, 0.32)
+			_style_penguin_parts(penguin_model, {
+				"Body": snow,
+				"Belly": slate,
+				"Head": snow,
+				"FacePatch": snow,
+				"Flipper": slate,
+				"Tail": slate,
+				"Foot": gear_dk,
+				"Beak": gear_dk,
+				"Eye": cyan_glow,
+				"Belt": gear_dk,
+				"Pouch": slate,
+				"Buckle": cyan_glow,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf"])
 
+			# Flat slanted tactical beret + badge
 			var beret := MeshInstance3D.new()
 			var b_cyl := CylinderMesh.new()
-			b_cyl.top_radius = 0.72
-			b_cyl.bottom_radius = 0.66
-			b_cyl.height = 0.28
-			b_cyl.radial_segments = 10
-			b_cyl.material = _make_acc_mat_static("skin_commando_beret", TexCache.TEX_PENGUIN_GEAR, Color(0.12, 0.42, 0.68), Color(0.24, 0.85, 1.0), 0.26)
+			b_cyl.top_radius = 0.66
+			b_cyl.bottom_radius = 0.56
+			b_cyl.height = 0.22
+			b_cyl.radial_segments = 12
+			b_cyl.material = _make_acc_mat_static("skin_commando_beret", TexCache.TEX_PENGUIN_GEAR, Color(0.08, 0.42, 0.62), Color(0.16, 0.78, 1.0), 0.35, 0.15, 0.42)
 			beret.mesh = b_cyl
-			beret.position = Vector3(0.08, 2.38, 0.0)
-			beret.rotation.z = -0.18
+			beret.position = Vector3(0.08, 2.24, 0.02)
+			beret.rotation.z = -0.22
 			skin_accessories.add_child(beret)
 
-			# Glowing cyan tactical visor strip
+			var badge := MeshInstance3D.new()
+			var bdm := BoxMesh.new()
+			bdm.size = Vector3(0.18, 0.14, 0.06)
+			bdm.material = cyan_glow
+			badge.mesh = bdm
+			badge.position = Vector3(-0.18, 2.26, -0.52)
+			skin_accessories.add_child(badge)
+
+			# Wrap-around tactical visor right over eyes
 			var visor := MeshInstance3D.new()
 			var vm := BoxMesh.new()
-			vm.size = Vector3(0.88, 0.18, 0.16)
-			vm.material = _make_acc_mat_static("skin_commando_visor", TexCache.TEX_NEON_CIRCUIT, Color(0.24, 0.96, 1.0), Color(0.22, 0.94, 1.0), 1.45, 0.5, 0.12)
+			vm.size = Vector3(0.92, 0.22, 0.26)
+			vm.material = cyan_glow
 			visor.mesh = vm
-			visor.position = Vector3(0.0, 2.02, -0.56)
+			visor.position = Vector3(0.0, 1.88, -0.44)
 			skin_accessories.add_child(visor)
 
+			# Heavy armored chest vest plate
+			var vest := MeshInstance3D.new()
+			var vsm := BoxMesh.new()
+			vsm.size = Vector3(0.86, 0.72, 0.24)
+			vsm.material = gear_dk
+			vest.mesh = vsm
+			vest.position = Vector3(0.0, 1.06, -0.58)
+			skin_accessories.add_child(vest)
+
+			var chest_bar := MeshInstance3D.new()
+			var cbm := BoxMesh.new()
+			cbm.size = Vector3(0.46, 0.10, 0.08)
+			cbm.material = cyan_glow
+			chest_bar.mesh = cbm
+			chest_bar.position = Vector3(0.0, 1.18, -0.70)
+			skin_accessories.add_child(chest_bar)
+
 			# Twin cryo-tanks with pulsing coolant orbs
-			var tank_mat := _make_acc_mat_static("skin_commando_tank", TexCache.TEX_METAL_HAZARD, Color(0.22, 0.88, 1.0), Color(0.22, 0.92, 1.0), 0.82, 0.38, 0.2)
+			var tank_mat := _make_acc_mat_static("skin_commando_tank", TexCache.TEX_METAL_HAZARD, Color(0.20, 0.86, 1.0), Color(0.18, 0.90, 1.0), 0.75, 0.45, 0.20)
 			for i in range(2):
 				var side := -1.0 if i == 0 else 1.0
 				var tank := MeshInstance3D.new()
@@ -286,7 +419,7 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 				tc.radial_segments = 8
 				tc.material = tank_mat
 				tank.mesh = tc
-				tank.position = Vector3(side * 0.28, 1.25, 0.68)
+				tank.position = Vector3(side * 0.28, 1.18, 0.66)
 				skin_accessories.add_child(tank)
 
 				var cell := MeshInstance3D.new()
@@ -296,176 +429,280 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 				cm.height = 0.32
 				cm.radial_segments = 8
 				cm.rings = 4
-				cm.material = _make_acc_mat_static("skin_commando_cell", TexCache.TEX_ICE_SNOW, Color(0.75, 1.0, 1.0), Color(0.30, 0.98, 1.0), 1.55)
+				cm.material = cyan_glow
 				cell.mesh = cm
-				cell.position = Vector3(side * 0.28, 1.84, 0.68)
+				cell.position = Vector3(side * 0.28, 1.76, 0.66)
 				skin_accessories.add_child(cell)
 
 			# Sweeping shoulder radar dish
 			var radar_pivot := Node3D.new()
 			radar_pivot.name = "RadarPivot"
-			radar_pivot.position = Vector3(-0.74, 1.78, 0.24)
+			radar_pivot.position = Vector3(-0.70, 1.66, 0.22)
 			var mast := MeshInstance3D.new()
 			var mm := CylinderMesh.new()
 			mm.top_radius = 0.04
 			mm.bottom_radius = 0.05
 			mm.height = 0.56
 			mm.radial_segments = 6
-			mm.material = _make_acc_mat_static("skin_commando_mast", TexCache.TEX_METAL_HAZARD, Color(0.68, 0.80, 0.90), Color.BLACK, 0.0, 0.7, 0.25)
+			mm.material = gear_dk
 			mast.mesh = mm
-			mast.position = Vector3(0.0, 0.22, 0.0)
+			mast.position = Vector3(0.0, 0.24, 0.0)
 			radar_pivot.add_child(mast)
 			var dish := MeshInstance3D.new()
 			var dm := BoxMesh.new()
-			dm.size = Vector3(0.46, 0.28, 0.08)
-			dm.material = _make_acc_mat_static("skin_commando_dish", TexCache.TEX_NEON_CIRCUIT, Color(0.30, 0.92, 1.0), Color(0.24, 0.92, 1.0), 1.1)
+			dm.size = Vector3(0.48, 0.28, 0.08)
+			dm.material = cyan_glow
 			dish.mesh = dm
-			dish.position = Vector3(0.0, 0.52, -0.06)
+			dish.position = Vector3(0.0, 0.54, -0.06)
 			radar_pivot.add_child(dish)
 			skin_accessories.add_child(radar_pivot)
 
 		"viking":
-			var body_mat := _make_acc_mat_static("skin_viking_body", TexCache.TEX_ICE_SNOW, Color(0.56, 0.70, 0.86), Color(0.22, 0.44, 0.72), 0.16, 0.40, 0.40)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Chunky Nordic berserker: steel-blue body, huge white beard, horned iron helm, battle-axe, round shield, rune ring!
+			var tunic := _make_acc_mat_static("skin_vk_tunic", TexCache.TEX_PENGUIN_GEAR, Color(0.24, 0.38, 0.58), Color(0.10, 0.22, 0.42), 0.10, 0.25, 0.52)
+			var fur := _make_acc_mat_static("skin_vk_fur", TexCache.TEX_ICE_SNOW, Color(0.94, 0.94, 0.96), Color(0.45, 0.60, 0.78), 0.08, 0.04, 0.65)
+			var iron := _make_acc_mat_static("skin_vk_iron", TexCache.TEX_METAL_HAZARD, Color(0.62, 0.68, 0.76), Color(0.18, 0.34, 0.52), 0.15, 0.78, 0.26)
+			var bronze := _make_acc_mat_static("skin_vk_bronze", TexCache.TEX_METAL_HAZARD, Color(0.82, 0.56, 0.26), Color(0.55, 0.30, 0.08), 0.14, 0.65, 0.32)
+			var rune_glow := _make_acc_mat_static("skin_vk_rune", TexCache.TEX_ICE_SNOW, Color(0.56, 0.94, 1.0), Color(0.32, 0.86, 1.0), 1.55)
+			var leather := _make_acc_mat_static("skin_vk_leather", TexCache.TEX_PENGUIN_GEAR, Color(0.40, 0.24, 0.14), Color.BLACK, 0.0, 0.12, 0.55)
+			_style_penguin_parts(penguin_model, {
+				"Body": tunic,
+				"Belly": fur,
+				"Head": tunic,
+				"FacePatch": fur,
+				"Flipper": tunic,
+				"Tail": tunic,
+				"Foot": leather,
+				"Beak": bronze,
+				"Eye": rune_glow,
+				"Belt": leather,
+				"Buckle": bronze,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Pouch"])
 
+			# Domed iron war-helm + nose guard
 			var helm := MeshInstance3D.new()
 			var hm := SphereMesh.new()
-			hm.radius = 0.68
-			hm.height = 0.78
+			hm.radius = 0.62
+			hm.height = 0.62
 			hm.is_hemisphere = true
 			hm.radial_segments = 10
 			hm.rings = 5
-			hm.material = _make_acc_mat_static("skin_viking_helm", TexCache.TEX_METAL_HAZARD, Color(0.68, 0.76, 0.84), Color(0.25, 0.45, 0.65), 0.22, 0.68, 0.26)
+			hm.material = iron
 			helm.mesh = hm
-			helm.position = Vector3(0.0, 2.26, 0.0)
+			helm.position = Vector3(0.0, 1.98, -0.02)
 			skin_accessories.add_child(helm)
 
+			var nose_g := MeshInstance3D.new()
+			var ngm := BoxMesh.new()
+			ngm.size = Vector3(0.12, 0.38, 0.10)
+			ngm.material = iron
+			nose_g.mesh = ngm
+			nose_g.position = Vector3(0.0, 1.94, -0.58)
+			skin_accessories.add_child(nose_g)
+
+			# Thick sculpted white Viking beard on front!
+			var beard := MeshInstance3D.new()
+			var bdm := PrismMesh.new()
+			bdm.size = Vector3(0.76, 0.72, 0.38)
+			bdm.material = fur
+			beard.mesh = bdm
+			beard.position = Vector3(0.0, 1.38, -0.48)
+			beard.rotation.x = PI
+			skin_accessories.add_child(beard)
+
+			# Sweeping ivory horns + blocky fur shoulder pauldrons
 			for side in [-1.0, 1.0]:
 				var horn := MeshInstance3D.new()
 				var hc := CylinderMesh.new()
 				hc.top_radius = 0.05
 				hc.bottom_radius = 0.18
-				hc.height = 0.86
-				hc.radial_segments = 6
-				hc.material = _make_acc_mat_static("skin_viking_horn", TexCache.TEX_ICE_SNOW, Color(0.96, 0.92, 0.80), Color(0.8, 0.75, 0.55), 0.18, 0.1, 0.38)
+				hc.height = 0.96
+				hc.radial_segments = 7
+				hc.material = _make_acc_mat_static("skin_viking_horn", TexCache.TEX_ICE_SNOW, Color(0.98, 0.94, 0.80), Color(0.70, 0.64, 0.44), 0.12, 0.08, 0.38)
 				horn.mesh = hc
-				horn.position = Vector3(side * 0.66, 2.48, 0.04)
-				horn.rotation.z = -side * 0.92
+				horn.position = Vector3(side * 0.68, 2.26, 0.0)
+				horn.rotation.z = -side * 1.08
 				skin_accessories.add_child(horn)
 
 				var pld := MeshInstance3D.new()
 				var pm := BoxMesh.new()
-				pm.size = Vector3(0.46, 0.38, 0.58)
-				pm.material = _make_acc_mat_static("skin_viking_pld", TexCache.TEX_ICE_SNOW, Color(0.88, 0.94, 1.0), Color(0.32, 0.72, 1.0), 0.26, 0.22, 0.42)
+				pm.size = Vector3(0.54, 0.40, 0.64)
+				pm.material = fur
 				pld.mesh = pm
-				pld.position = Vector3(side * 0.84, 1.48, 0.0)
+				pld.position = Vector3(side * 0.80, 1.36, 0.0)
 				skin_accessories.add_child(pld)
+
+			# Huge battle-axe strapped diagonally across back!
+			var axe := Node3D.new()
+			axe.position = Vector3(-0.08, 1.48, 0.64)
+			axe.rotation.z = -0.62
+			var shaft := MeshInstance3D.new()
+			var shm := CylinderMesh.new()
+			shm.top_radius = 0.06
+			shm.bottom_radius = 0.06
+			shm.height = 2.15
+			shm.radial_segments = 6
+			shm.material = leather
+			shaft.mesh = shm
+			axe.add_child(shaft)
+			for side in [-1.0, 1.0]:
+				var blade := MeshInstance3D.new()
+				var blm := BoxMesh.new()
+				blm.size = Vector3(0.52, 0.56, 0.08)
+				blm.material = iron
+				blade.mesh = blm
+				blade.position = Vector3(side * 0.28, 0.78, 0.0)
+				axe.add_child(blade)
+			skin_accessories.add_child(axe)
 
 			# Round Viking frost shield on back
 			var shield := Node3D.new()
 			shield.name = "BackShield"
-			shield.position = Vector3(0.0, 1.38, 0.74)
+			shield.position = Vector3(0.0, 1.24, 0.76)
 			var sh_disk := MeshInstance3D.new()
 			var sdm := CylinderMesh.new()
-			sdm.top_radius = 0.62
-			sdm.bottom_radius = 0.62
+			sdm.top_radius = 0.64
+			sdm.bottom_radius = 0.64
 			sdm.height = 0.12
 			sdm.radial_segments = 10
-			sdm.material = _make_acc_mat_static("skin_viking_shield", TexCache.TEX_METAL_HAZARD, Color(0.36, 0.54, 0.78), Color(0.28, 0.66, 1.0), 0.35, 0.55, 0.30)
+			sdm.material = bronze
 			sh_disk.mesh = sdm
 			sh_disk.rotation.x = PI * 0.5
 			shield.add_child(sh_disk)
 			var boss := MeshInstance3D.new()
 			var bm := SphereMesh.new()
-			bm.radius = 0.20
+			bm.radius = 0.22
 			bm.height = 0.30
 			bm.radial_segments = 8
 			bm.rings = 4
-			bm.material = _make_acc_mat_static("skin_viking_boss", TexCache.TEX_ICE_SNOW, Color(0.76, 0.96, 1.0), Color(0.42, 0.88, 1.0), 1.45)
+			bm.material = rune_glow
 			boss.mesh = bm
 			boss.position = Vector3(0.0, 0.0, 0.10)
 			shield.add_child(boss)
 			skin_accessories.add_child(shield)
 
-			# Fluttering frost cape strip
+			# Fluttering navy war-cape
 			var cape := MeshInstance3D.new()
 			cape.name = "FrostCape"
 			var cpm := BoxMesh.new()
-			cpm.size = Vector3(0.92, 0.98, 0.08)
-			cpm.material = _make_acc_mat_static("skin_viking_cape", TexCache.TEX_PENGUIN_GEAR, Color(0.18, 0.36, 0.62), Color(0.28, 0.66, 1.0), 0.28, 0.08, 0.52)
+			cpm.size = Vector3(1.00, 1.04, 0.08)
+			cpm.material = _make_acc_mat_static("skin_viking_cape", TexCache.TEX_PENGUIN_GEAR, Color(0.14, 0.28, 0.52), Color(0.20, 0.50, 0.85), 0.22, 0.08, 0.52)
 			cape.mesh = cpm
-			cape.position = Vector3(0.0, 0.92, 0.58)
+			cape.position = Vector3(0.0, 0.88, 0.58)
 			skin_accessories.add_child(cape)
 
-			# Swirling frost-rune ring around waist
+			# Swirling frost-rune ring around base
 			var rune_ring := MeshInstance3D.new()
 			rune_ring.name = "RuneRing"
 			var rm := TorusMesh.new()
-			rm.inner_radius = 1.06
-			rm.outer_radius = 1.18
+			rm.inner_radius = 1.08
+			rm.outer_radius = 1.20
 			rm.rings = 14
 			rm.ring_segments = 4
-			rm.material = _make_acc_mat_static("skin_viking_rune", TexCache.TEX_ICE_SNOW, Color(0.62, 0.92, 1.0), Color(0.42, 0.86, 1.0), 1.25)
+			rm.material = rune_glow
 			rune_ring.mesh = rm
-			rune_ring.position = Vector3(0.0, 0.62, 0.0)
+			rune_ring.position = Vector3(0.0, 0.58, 0.0)
 			skin_accessories.add_child(rune_ring)
 
 		"ninja":
-			var body_mat := _make_acc_mat_static("skin_ninja_body", TexCache.TEX_PENGUIN_GEAR, Color(0.12, 0.13, 0.20), Color(0.18, 0.04, 0.08), 0.18, 0.38, 0.32)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Slim midnight-black shinobi: masked face, blazing crimson eyes, red sash, crossed katanas, twin tails, orbiting shurikens!
+			var stealth := _make_acc_mat_static("skin_nj_stealth", TexCache.TEX_PENGUIN_GEAR, Color(0.07, 0.08, 0.13), Color(0.06, 0.02, 0.06), 0.12, 0.28, 0.42)
+			var wrap := _make_acc_mat_static("skin_nj_wrap", TexCache.TEX_PENGUIN_GEAR, Color(0.14, 0.14, 0.20), Color(0.12, 0.04, 0.08), 0.10, 0.22, 0.50)
+			var crim := _make_acc_mat_static("skin_nj_crim", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.14, 0.26), Color(1.0, 0.16, 0.28), 1.55)
+			var steel := _make_acc_mat_static("skin_nj_steel", TexCache.TEX_METAL_HAZARD, Color(0.86, 0.92, 1.0), Color(1.0, 0.24, 0.34), 0.72, 0.92, 0.14)
+			_style_penguin_parts(penguin_model, {
+				"Body": stealth,
+				"Belly": wrap,
+				"Head": stealth,
+				"FacePatch": stealth,
+				"Flipper": stealth,
+				"Tail": stealth,
+				"Foot": wrap,
+				"Beak": crim,
+				"Eye": crim,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Belt", "Pouch", "Buckle"])
 
-			var band_mat := _make_acc_mat_static("skin_ninja_band", TexCache.TEX_METAL_HAZARD, Color(0.98, 0.16, 0.24), Color(1.0, 0.18, 0.28), 1.25)
+			# Crimson headband + forehead plate
 			var band := MeshInstance3D.new()
 			var bm := TorusMesh.new()
-			bm.inner_radius = 0.52
-			bm.outer_radius = 0.66
+			bm.inner_radius = 0.48
+			bm.outer_radius = 0.62
 			bm.rings = 14
 			bm.ring_segments = 6
-			bm.material = band_mat
+			bm.material = crim
 			band.mesh = bm
-			band.position = Vector3(0.0, 2.24, 0.0)
+			band.position = Vector3(0.0, 1.98, -0.04)
 			skin_accessories.add_child(band)
+
+			var plate := MeshInstance3D.new()
+			var plm := BoxMesh.new()
+			plm.size = Vector3(0.46, 0.20, 0.10)
+			plm.material = steel
+			plate.mesh = plm
+			plate.position = Vector3(0.0, 2.00, -0.56)
+			skin_accessories.add_child(plate)
+
+			# Lower face stealth mask
+			var mask := MeshInstance3D.new()
+			var mkm := BoxMesh.new()
+			mkm.size = Vector3(0.78, 0.32, 0.28)
+			mkm.material = crim
+			mask.mesh = mkm
+			mask.position = Vector3(0.0, 1.62, -0.44)
+			skin_accessories.add_child(mask)
+
+			# Crimson waist sash
+			var sash := MeshInstance3D.new()
+			var shm := TorusMesh.new()
+			shm.inner_radius = 0.62
+			shm.outer_radius = 0.74
+			shm.rings = 14
+			shm.ring_segments = 5
+			shm.material = crim
+			sash.mesh = shm
+			sash.position = Vector3(0.0, 0.80, 0.0)
+			skin_accessories.add_child(sash)
 
 			# Twin fluttering crimson headband tails
 			for i in range(2):
 				var side := -1.0 if i == 0 else 1.0
 				var tail := Node3D.new()
 				tail.name = "BandTail%d" % i
-				tail.position = Vector3(side * 0.18, 2.22, 0.56)
+				tail.position = Vector3(side * 0.18, 1.98, 0.50)
 				var tm := MeshInstance3D.new()
 				var tbox := BoxMesh.new()
-				tbox.size = Vector3(0.16, 0.10, 0.96)
-				tbox.material = band_mat
+				tbox.size = Vector3(0.18, 0.09, 1.08)
+				tbox.material = crim
 				tm.mesh = tbox
-				tm.position = Vector3(side * 0.06, -0.08, 0.44)
+				tm.position = Vector3(side * 0.08, -0.06, 0.52)
 				tail.add_child(tm)
 				skin_accessories.add_child(tail)
 
+			# Crossed dual katanas on back
 			for side in [-1.0, 1.0]:
 				var blade := MeshInstance3D.new()
 				var bl := BoxMesh.new()
-				bl.size = Vector3(0.10, 1.62, 0.18)
-				bl.material = _make_acc_mat_static("skin_ninja_blade", TexCache.TEX_METAL_HAZARD, Color(0.84, 0.92, 1.0), Color(1.0, 0.26, 0.34), 0.72, 0.88, 0.16)
+				bl.size = Vector3(0.11, 1.78, 0.18)
+				bl.material = steel
 				blade.mesh = bl
-				blade.position = Vector3(side * 0.24, 1.44, 0.68)
-				blade.rotation.z = side * 0.46
+				blade.position = Vector3(side * 0.22, 1.38, 0.62)
+				blade.rotation.z = side * 0.52
 				skin_accessories.add_child(blade)
 
-			# Orbiting spinning shurikens!
+			# 3 fast-orbiting spinning shurikens!
 			var shuriken_ring := Node3D.new()
 			shuriken_ring.name = "ShurikenRing"
-			shuriken_ring.position = Vector3(0.0, 1.30, 0.0)
-			var sh_mat := _make_acc_mat_static("skin_ninja_shuriken", TexCache.TEX_METAL_HAZARD, Color(0.95, 0.96, 1.0), Color(1.0, 0.22, 0.34), 1.45, 0.8, 0.14)
+			shuriken_ring.position = Vector3(0.0, 1.24, 0.0)
 			for i in range(3):
 				var ang := float(i) * (TAU / 3.0)
 				var star := Node3D.new()
 				star.name = "Star%d" % i
-				star.position = Vector3(cos(ang) * 1.18, 0.0, sin(ang) * 1.18)
+				star.position = Vector3(cos(ang) * 1.22, 0.0, sin(ang) * 1.22)
 				for r in [0.0, PI * 0.5]:
 					var sbar := MeshInstance3D.new()
 					var sbm := BoxMesh.new()
-					sbm.size = Vector3(0.36, 0.06, 0.10)
-					sbm.material = sh_mat
+					sbm.size = Vector3(0.42, 0.06, 0.12)
+					sbm.material = steel
 					sbar.mesh = sbm
 					sbar.rotation.y = r
 					star.add_child(sbar)
@@ -473,108 +710,192 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 			skin_accessories.add_child(shuriken_ring)
 
 		"magma":
-			var body_mat := _make_acc_mat_static("skin_magma_body", TexCache.TEX_VOLCANIC_ROCK, Color(0.24, 0.15, 0.14), Color(1.0, 0.30, 0.04), 0.48, 0.34, 0.42)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Towering volcanic juggernaut: cracked obsidian body, glowing lava belly & beak, demon horns, blazing mohawk, boulder pauldrons, rising embers!
+			var obsidian := _make_acc_mat_static("skin_mg_obs", TexCache.TEX_VOLCANIC_ROCK, Color(0.14, 0.10, 0.11), Color(0.45, 0.10, 0.02), 0.22, 0.32, 0.52)
+			var lava := _make_acc_mat_static("skin_mg_lava", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.44, 0.06), Color(1.0, 0.36, 0.02), 1.85)
+			var ember_gd := _make_acc_mat_static("skin_mg_gold", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.84, 0.20), Color(1.0, 0.52, 0.04), 1.95)
+			_style_penguin_parts(penguin_model, {
+				"Body": obsidian,
+				"Belly": lava,
+				"Head": obsidian,
+				"FacePatch": obsidian,
+				"Flipper": obsidian,
+				"Tail": obsidian,
+				"Foot": obsidian,
+				"Beak": lava,
+				"Eye": ember_gd,
+				"Belt": obsidian,
+				"Buckle": ember_gd,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Pouch"])
 
+			# Blazing vertical molten mohawk crest
 			var crest := MeshInstance3D.new()
 			crest.name = "MagmaCrest"
 			var cbox := BoxMesh.new()
-			cbox.size = Vector3(0.22, 0.72, 0.96)
-			cbox.material = _make_acc_mat_static("skin_magma_crest", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.46, 0.08), Color(1.0, 0.40, 0.04), 1.55)
+			cbox.size = Vector3(0.24, 0.86, 1.04)
+			cbox.material = lava
 			crest.mesh = cbox
-			crest.position = Vector3(0.0, 2.54, 0.0)
+			crest.position = Vector3(0.0, 2.34, 0.0)
 			skin_accessories.add_child(crest)
 
+			# Glowing demonic helm brow visor on face
+			var brow := MeshInstance3D.new()
+			var brm := BoxMesh.new()
+			brm.size = Vector3(0.92, 0.16, 0.32)
+			brm.material = ember_gd
+			brow.mesh = brm
+			brow.position = Vector3(0.0, 1.92, -0.44)
+			skin_accessories.add_child(brow)
+
+			# Sweeping demon horns & huge volcanic boulder pauldrons
 			for side in [-1.0, 1.0]:
 				var horn := MeshInstance3D.new()
 				var hc := CylinderMesh.new()
 				hc.top_radius = 0.04
-				hc.bottom_radius = 0.16
-				hc.height = 0.68
+				hc.bottom_radius = 0.18
+				hc.height = 0.86
 				hc.radial_segments = 6
-				hc.material = _make_acc_mat_static("skin_magma_horn", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.56, 0.12), Color(1.0, 0.42, 0.06), 1.05)
+				hc.material = lava
 				horn.mesh = hc
-				horn.position = Vector3(side * 0.58, 2.38, 0.05)
-				horn.rotation.z = -side * 0.65
+				horn.position = Vector3(side * 0.56, 2.26, -0.02)
+				horn.rotation.z = -side * 0.62
+				horn.rotation.x = 0.25
 				skin_accessories.add_child(horn)
 
 				var pauldron := MeshInstance3D.new()
 				var pm := SphereMesh.new()
-				pm.radius = 0.36
-				pm.height = 0.54
-				pm.radial_segments = 8
-				pm.rings = 5
-				pm.material = _make_acc_mat_static("skin_magma_pauldron", TexCache.TEX_VOLCANIC_ROCK, Color(0.28, 0.15, 0.15), Color(1.0, 0.34, 0.04), 0.78, 0.4, 0.28)
+				pm.radius = 0.42
+				pm.height = 0.64
+				pm.radial_segments = 7
+				pm.rings = 4
+				pm.material = obsidian
 				pauldron.mesh = pm
-				pauldron.position = Vector3(side * 0.84, 1.48, 0.0)
+				pauldron.position = Vector3(side * 0.86, 1.40, 0.0)
 				skin_accessories.add_child(pauldron)
+
+				var spike := MeshInstance3D.new()
+				var skm := CylinderMesh.new()
+				skm.top_radius = 0.02
+				skm.bottom_radius = 0.14
+				skm.height = 0.48
+				skm.radial_segments = 5
+				skm.material = lava
+				spike.mesh = skm
+				spike.position = Vector3(side * 0.96, 1.72, 0.0)
+				spike.rotation.z = -side * 0.45
+				skin_accessories.add_child(spike)
 
 			# Pulsing lava core reactor on back
 			var core := MeshInstance3D.new()
 			core.name = "LavaCore"
 			var crm := SphereMesh.new()
-			crm.radius = 0.32
-			crm.height = 0.58
+			crm.radius = 0.36
+			crm.height = 0.64
 			crm.radial_segments = 8
 			crm.rings = 5
-			crm.material = _make_acc_mat_static("skin_magma_core", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.78, 0.16), Color(1.0, 0.42, 0.04), 1.95)
+			crm.material = ember_gd
 			core.mesh = crm
-			core.position = Vector3(0.0, 1.38, 0.66)
+			core.position = Vector3(0.0, 1.30, 0.66)
 			skin_accessories.add_child(core)
 
-			# 4 rising floating ember orbs
-			var orb_mat := _make_acc_mat_static("skin_magma_orb", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.86, 0.22), Color(1.0, 0.48, 0.06), 1.85)
+			# 4 rising floating ember cubes
 			for i in range(4):
 				var orb := MeshInstance3D.new()
 				orb.name = "Ember%d" % i
 				var om := BoxMesh.new()
-				om.size = Vector3(0.18, 0.18, 0.18)
-				om.material = orb_mat
+				om.size = Vector3(0.20, 0.20, 0.20)
+				om.material = ember_gd
 				orb.mesh = om
 				skin_accessories.add_child(orb)
 
 		"cyber":
-			var body_mat := _make_acc_mat_static("skin_cyber_body", TexCache.TEX_NEON_CIRCUIT, Color(0.18, 0.24, 0.40), Color(0.14, 0.92, 1.0), 0.58, 0.58, 0.20)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Angular neon mech-robot: chrome-indigo body, glowing cyan circuit belly, hot-magenta visor & beak, angled mech wings, holo-drone!
+			var chrome := _make_acc_mat_static("skin_cy_chrome", TexCache.TEX_NEON_CIRCUIT, Color(0.14, 0.18, 0.34), Color(0.08, 0.56, 0.88), 0.42, 0.72, 0.18)
+			var cyan := _make_acc_mat_static("skin_cy_cyan", TexCache.TEX_NEON_CIRCUIT, Color(0.12, 0.96, 1.0), Color(0.14, 0.96, 1.0), 1.65, 0.55, 0.14)
+			var magenta := _make_acc_mat_static("skin_cy_mag", TexCache.TEX_NEON_CIRCUIT, Color(1.0, 0.20, 0.92), Color(1.0, 0.18, 0.92), 1.85, 0.5, 0.14)
+			_style_penguin_parts(penguin_model, {
+				"Body": chrome,
+				"Belly": cyan,
+				"Head": chrome,
+				"FacePatch": chrome,
+				"Flipper": chrome,
+				"Tail": magenta,
+				"Foot": magenta,
+				"Beak": magenta,
+				"Eye": cyan,
+				"Belt": magenta,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Pouch", "Buckle"])
 
+			# Futuristic curved magenta lightbar visor
+			var visor := MeshInstance3D.new()
+			var vm := BoxMesh.new()
+			vm.size = Vector3(0.96, 0.24, 0.24)
+			vm.material = magenta
+			visor.mesh = vm
+			visor.position = Vector3(0.0, 1.86, -0.46)
+			skin_accessories.add_child(visor)
+
+			# Glowing triangular chest energy core
+			var core_tri := MeshInstance3D.new()
+			var ctm := PrismMesh.new()
+			ctm.size = Vector3(0.44, 0.42, 0.12)
+			ctm.material = magenta
+			core_tri.mesh = ctm
+			core_tri.position = Vector3(0.0, 1.12, -0.68)
+			core_tri.rotation.x = PI
+			skin_accessories.add_child(core_tri)
+
+			# Angled synth-mecha back wings!
+			for side in [-1.0, 1.0]:
+				var wing := MeshInstance3D.new()
+				var wm := BoxMesh.new()
+				wm.size = Vector3(0.88, 0.26, 0.10)
+				wm.material = cyan
+				wing.mesh = wm
+				wing.position = Vector3(side * 0.88, 1.48, 0.54)
+				wing.rotation.z = side * 0.42
+				wing.rotation.y = -side * 0.22
+				skin_accessories.add_child(wing)
+
+			# Spinning holographic magenta back-halo
 			var halo := MeshInstance3D.new()
 			halo.name = "CyberHalo"
 			var hm := TorusMesh.new()
-			hm.inner_radius = 0.68
-			hm.outer_radius = 0.82
+			hm.inner_radius = 0.72
+			hm.outer_radius = 0.86
 			hm.rings = 14
 			hm.ring_segments = 6
-			hm.material = _make_acc_mat_static("skin_cyber_halo", TexCache.TEX_NEON_CIRCUIT, Color(1.0, 0.22, 0.92), Color(1.0, 0.20, 0.90), 1.75)
+			hm.material = magenta
 			halo.mesh = hm
-			halo.position = Vector3(0.0, 1.55, 0.72)
+			halo.position = Vector3(0.0, 1.48, 0.74)
 			halo.rotation.x = PI * 0.5
 			skin_accessories.add_child(halo)
 
-			var ant_mat := _make_acc_mat_static("skin_cyber_ant", TexCache.TEX_METAL_HAZARD, Color(0.18, 0.98, 1.0), Color(0.18, 0.98, 1.0), 1.55)
+			# Twin pulsing cyan antennas with glowing magenta tips
 			for i in range(2):
 				var side := -1.0 if i == 0 else 1.0
 				var ant := MeshInstance3D.new()
 				var ac := CylinderMesh.new()
 				ac.top_radius = 0.04
 				ac.bottom_radius = 0.07
-				ac.height = 0.76
+				ac.height = 0.78
 				ac.radial_segments = 6
-				ac.material = ant_mat
+				ac.material = cyan
 				ant.mesh = ac
-				ant.position = Vector3(side * 0.42, 2.56, 0.0)
+				ant.position = Vector3(side * 0.42, 2.38, 0.0)
 				ant.rotation.z = -side * 0.30
 				skin_accessories.add_child(ant)
 
 				var tip := MeshInstance3D.new()
 				tip.name = "AntTip%d" % i
 				var tm := SphereMesh.new()
-				tm.radius = 0.11
-				tm.height = 0.22
+				tm.radius = 0.12
+				tm.height = 0.24
 				tm.radial_segments = 8
 				tm.rings = 4
-				tm.material = _make_acc_mat_static("skin_cyber_tip", TexCache.TEX_NEON_CIRCUIT, Color(1.0, 0.32, 0.96), Color(1.0, 0.28, 0.96), 2.0)
+				tm.material = magenta
 				tip.mesh = tm
-				tip.position = Vector3(side * 0.55, 2.94, 0.0)
+				tip.position = Vector3(side * 0.56, 2.78, 0.0)
 				skin_accessories.add_child(tip)
 
 			# Orbiting holo-drone companion!
@@ -582,47 +903,85 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 			drone.name = "HoloDrone"
 			var d_body := MeshInstance3D.new()
 			var dm := PrismMesh.new()
-			dm.size = Vector3(0.36, 0.36, 0.36)
-			dm.material = _make_acc_mat_static("skin_cyber_drone", TexCache.TEX_NEON_CIRCUIT, Color(0.24, 1.0, 1.0), Color(0.18, 0.96, 1.0), 1.85)
+			dm.size = Vector3(0.38, 0.38, 0.38)
+			dm.material = cyan
 			d_body.mesh = dm
 			drone.add_child(d_body)
 			var d_ring := MeshInstance3D.new()
 			var drm := TorusMesh.new()
-			drm.inner_radius = 0.24
-			drm.outer_radius = 0.30
+			drm.inner_radius = 0.26
+			drm.outer_radius = 0.32
 			drm.rings = 10
 			drm.ring_segments = 4
-			drm.material = _make_acc_mat_static("skin_cyber_drone_ring", TexCache.TEX_NEON_CIRCUIT, Color(1.0, 0.24, 0.94), Color(1.0, 0.22, 0.94), 1.75)
+			drm.material = magenta
 			d_ring.mesh = drm
 			drone.add_child(d_ring)
 			skin_accessories.add_child(drone)
 
 		"starlight":
-			var body_mat := _make_acc_mat_static("skin_starlight_body", TexCache.TEX_NEON_CIRCUIT, Color(0.24, 0.32, 0.78), Color(0.46, 0.58, 1.0), 0.58, 0.48, 0.20)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Puffy pearlescent white spacesuit astronaut, gold dome visor, nebula jetpack with flames, tilted Saturn ring & 3 moons!
+			var suit_w := _make_acc_mat_static("skin_st_white", TexCache.TEX_ICE_SNOW, Color(0.96, 0.98, 1.0), Color(0.42, 0.56, 0.95), 0.12, 0.18, 0.34)
+			var nebula := _make_acc_mat_static("skin_st_neb", TexCache.TEX_NEON_CIRCUIT, Color(0.28, 0.20, 0.68), Color(0.56, 0.42, 1.0), 0.72, 0.42, 0.22)
+			var gold_v := _make_acc_mat_static("skin_st_visor", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.80, 0.22), Color(1.0, 0.68, 0.12), 0.95, 0.95, 0.08)
+			var sky := _make_acc_mat_static("skin_st_sky", TexCache.TEX_ICE_SNOW, Color(0.48, 0.88, 1.0), Color(0.38, 0.82, 1.0), 1.35)
+			_style_penguin_parts(penguin_model, {
+				"Body": suit_w,
+				"Belly": nebula,
+				"Head": suit_w,
+				"FacePatch": gold_v,
+				"Flipper": suit_w,
+				"Tail": nebula,
+				"Foot": sky,
+				"Beak": gold_v,
+				"Eye": gold_v,
+				"Belt": nebula,
+				"Buckle": sky,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Pouch"])
 
-			# Glass visor rim around head
-			var visor := MeshInstance3D.new()
+			# Big round astronaut collar + gold face visor dome
+			var collar := MeshInstance3D.new()
+			var clm := TorusMesh.new()
+			clm.inner_radius = 0.50
+			clm.outer_radius = 0.68
+			clm.rings = 14
+			clm.ring_segments = 6
+			clm.material = nebula
+			collar.mesh = clm
+			collar.position = Vector3(0.0, 1.48, -0.04)
+			skin_accessories.add_child(collar)
+
+			var dome_rim := MeshInstance3D.new()
 			var vm := TorusMesh.new()
-			vm.inner_radius = 0.62
+			vm.inner_radius = 0.60
 			vm.outer_radius = 0.70
 			vm.rings = 14
 			vm.ring_segments = 5
-			vm.material = _make_acc_mat_static("skin_starlight_visor", TexCache.TEX_ICE_SNOW, Color(0.82, 0.94, 1.0), Color(0.58, 0.78, 1.0), 1.15, 0.3, 0.1)
-			visor.mesh = vm
-			visor.position = Vector3(0.0, 2.02, -0.10)
-			visor.rotation.x = PI * 0.5
-			skin_accessories.add_child(visor)
+			vm.material = sky
+			dome_rim.mesh = vm
+			dome_rim.position = Vector3(0.0, 1.84, -0.10)
+			dome_rim.rotation.x = PI * 0.5
+			skin_accessories.add_child(dome_rim)
 
-			# Tilted Saturn orbit ring with 3 orbiting mini-moons!
+			var visor_dome := MeshInstance3D.new()
+			var vdm := SphereMesh.new()
+			vdm.radius = 0.48
+			vdm.height = 0.68
+			vdm.radial_segments = 10
+			vdm.rings = 5
+			vdm.material = gold_v
+			visor_dome.mesh = vdm
+			visor_dome.position = Vector3(0.0, 1.84, -0.26)
+			skin_accessories.add_child(visor_dome)
+
+			# Tilted Saturn orbit ring with 3 colorful orbiting moons!
 			var orbit := Node3D.new()
 			orbit.name = "StarOrbit"
-			orbit.position = Vector3(0.0, 1.48, 0.0)
+			orbit.position = Vector3(0.0, 1.40, 0.0)
 			orbit.rotation = Vector3(0.38, 0.0, -0.22)
 			var ring := MeshInstance3D.new()
 			var rm := TorusMesh.new()
-			rm.inner_radius = 1.00
-			rm.outer_radius = 1.15
+			rm.inner_radius = 1.02
+			rm.outer_radius = 1.18
 			rm.rings = 16
 			rm.ring_segments = 5
 			rm.material = _make_acc_mat_static("skin_starlight_ring", TexCache.TEX_ICE_SNOW, Color(0.76, 0.88, 1.0), Color(0.55, 0.78, 1.0), 1.45)
@@ -631,31 +990,31 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 
 			var moon_colors: Array[Color] = [
 				Color(1.0, 0.92, 0.42),
-				Color(0.52, 0.96, 1.0),
-				Color(0.88, 0.54, 1.0),
+				Color(0.46, 0.98, 1.0),
+				Color(0.92, 0.52, 1.0),
 			]
 			for i in range(3):
 				var ang := float(i) * (TAU / 3.0)
 				var moon := MeshInstance3D.new()
 				var mm := SphereMesh.new()
-				mm.radius = 0.16 if i == 0 else 0.12
+				mm.radius = 0.17 if i == 0 else 0.13
 				mm.height = mm.radius * 2.0
 				mm.radial_segments = 8
 				mm.rings = 4
 				var mc: Color = moon_colors[i]
-				mm.material = _make_acc_mat_static("skin_starlight_moon_%d" % i, TexCache.TEX_ICE_SNOW, mc, mc, 1.85)
+				mm.material = _make_acc_mat_static("skin_starlight_moon_%d" % i, TexCache.TEX_ICE_SNOW, mc, mc, 1.9)
 				moon.mesh = mm
-				moon.position = Vector3(cos(ang) * 1.08, 0.0, sin(ang) * 1.08)
+				moon.position = Vector3(cos(ang) * 1.10, 0.0, sin(ang) * 1.10)
 				orbit.add_child(moon)
 			skin_accessories.add_child(orbit)
 
-			# Nebula jetpack with flickering thruster cones
+			# Oversized white/violet nebula jetpack with twin flickering thruster flames
 			var pack := MeshInstance3D.new()
 			var pm := BoxMesh.new()
-			pm.size = Vector3(0.82, 0.94, 0.46)
-			pm.material = _make_acc_mat_static("skin_starlight_pack", TexCache.TEX_METAL_HAZARD, Color(0.92, 0.96, 1.0), Color(0.68, 0.46, 1.0), 0.92, 0.42, 0.24)
+			pm.size = Vector3(0.84, 0.98, 0.48)
+			pm.material = suit_w
 			pack.mesh = pm
-			pack.position = Vector3(0.0, 1.32, 0.66)
+			pack.position = Vector3(0.0, 1.24, 0.66)
 			skin_accessories.add_child(pack)
 
 			var plume_mat := _make_acc_mat_static("skin_starlight_plume", TexCache.TEX_ICE_SNOW, Color(0.62, 0.92, 1.0), Color(0.48, 0.78, 1.0), 2.0)
@@ -664,133 +1023,223 @@ static func apply_skin_to(penguin_model: Node3D, skin_accessories: Node3D, skin_
 				var plume := MeshInstance3D.new()
 				plume.name = "Plume%d" % i
 				var plm := CylinderMesh.new()
-				plm.top_radius = 0.14
+				plm.top_radius = 0.15
 				plm.bottom_radius = 0.02
-				plm.height = 0.56
+				plm.height = 0.62
 				plm.radial_segments = 6
 				plm.material = plume_mat
 				plume.mesh = plm
-				plume.position = Vector3(side * 0.22, 0.64, 0.66)
+				plume.position = Vector3(side * 0.24, 0.56, 0.66)
 				skin_accessories.add_child(plume)
 
 		"golden":
-			var body_mat := _make_acc_mat_static("skin_golden_body", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.84, 0.20), Color(1.0, 0.76, 0.12), 0.52, 0.82, 0.16)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Tall 24k solar champion: bright gold armor, ivory belly, crimson royal collar/cape, HUGE sweeping gold wings, crown & sun rings!
+			var gold := _make_acc_mat_static("skin_gd_gold", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.84, 0.16), Color(1.0, 0.72, 0.08), 0.58, 0.90, 0.14)
+			var ivory := _make_acc_mat_static("skin_gd_ivory", TexCache.TEX_ICE_SNOW, Color(1.0, 0.98, 0.88), Color(1.0, 0.90, 0.45), 0.18, 0.18, 0.28)
+			var ruby := _make_acc_mat_static("skin_gd_ruby", TexCache.TEX_METAL_HAZARD, Color(0.92, 0.12, 0.20), Color(1.0, 0.18, 0.22), 1.05, 0.45, 0.22)
+			var sun_glow := _make_acc_mat_static("skin_gd_sun", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.96, 0.48), Color(1.0, 0.84, 0.16), 1.85, 0.75, 0.14)
+			_style_penguin_parts(penguin_model, {
+				"Body": gold,
+				"Belly": ivory,
+				"Head": gold,
+				"FacePatch": ivory,
+				"Flipper": gold,
+				"Tail": ruby,
+				"Foot": ruby,
+				"Beak": sun_glow,
+				"Eye": ruby,
+				"Belt": ruby,
+				"Buckle": sun_glow,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Pouch"])
 
+			# Tall spiked golden solar crown
 			var crown := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
-			cm.top_radius = 0.54
+			cm.top_radius = 0.58
 			cm.bottom_radius = 0.42
-			cm.height = 0.46
+			cm.height = 0.48
 			cm.radial_segments = 6
-			cm.material = _make_acc_mat_static("skin_golden_crown", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.92, 0.28), Color(1.0, 0.84, 0.14), 1.25, 0.88, 0.14)
+			cm.material = sun_glow
 			crown.mesh = cm
-			crown.position = Vector3(0.0, 2.48, 0.0)
+			crown.position = Vector3(0.0, 2.28, 0.0)
 			skin_accessories.add_child(crown)
 
+			# HUGE sweeping golden valkyrie wings on back!
+			for side in [-1.0, 1.0]:
+				var w_top := MeshInstance3D.new()
+				var wtm := BoxMesh.new()
+				wtm.size = Vector3(1.18, 0.42, 0.12)
+				wtm.material = gold
+				w_top.mesh = wtm
+				w_top.position = Vector3(side * 1.08, 1.66, 0.56)
+				w_top.rotation.z = side * 0.44
+				skin_accessories.add_child(w_top)
+
+				var w_low := MeshInstance3D.new()
+				var wlm := BoxMesh.new()
+				wlm.size = Vector3(0.88, 0.28, 0.10)
+				wlm.material = sun_glow
+				w_low.mesh = wlm
+				w_low.position = Vector3(side * 0.88, 1.24, 0.60)
+				w_low.rotation.z = side * 0.26
+				skin_accessories.add_child(w_low)
+
+			# Glowing sun-star crest on back
 			var star := MeshInstance3D.new()
 			star.name = "BackStar"
 			var sm := PrismMesh.new()
 			sm.size = Vector3(0.76, 0.76, 0.22)
-			sm.material = _make_acc_mat_static("skin_golden_star", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.96, 0.45), Color(1.0, 0.88, 0.22), 1.45, 0.74, 0.16)
+			sm.material = sun_glow
 			star.mesh = sm
-			star.position = Vector3(0.0, 1.38, 0.72)
+			star.position = Vector3(0.0, 1.32, 0.72)
 			skin_accessories.add_child(star)
 
-			# Counter-rotating golden sun rings + 4 orbiting gold stars
+			# Rotating tilted sun ring + 4 orbiting gold stars
 			var sun_a := MeshInstance3D.new()
 			sun_a.name = "SunRingA"
 			var sam := TorusMesh.new()
-			sam.inner_radius = 0.96
-			sam.outer_radius = 1.06
+			sam.inner_radius = 1.00
+			sam.outer_radius = 1.10
 			sam.rings = 16
 			sam.ring_segments = 4
-			sam.material = _make_acc_mat_static("skin_golden_ring", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.92, 0.30), Color(1.0, 0.82, 0.14), 1.55)
+			sam.material = sun_glow
 			sun_a.mesh = sam
-			sun_a.position = Vector3(0.0, 1.32, 0.0)
+			sun_a.position = Vector3(0.0, 1.30, 0.0)
 			skin_accessories.add_child(sun_a)
 
 			var gold_stars := Node3D.new()
 			gold_stars.name = "GoldStars"
-			gold_stars.position = Vector3(0.0, 1.40, 0.0)
-			var gs_mat := _make_acc_mat_static("skin_golden_spark", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.98, 0.56), Color(1.0, 0.86, 0.18), 1.9)
+			gold_stars.position = Vector3(0.0, 1.38, 0.0)
 			for i in range(4):
 				var ang := float(i) * (TAU / 4.0)
 				var sp := MeshInstance3D.new()
 				var spm := PrismMesh.new()
 				spm.size = Vector3(0.24, 0.24, 0.12)
-				spm.material = gs_mat
+				spm.material = sun_glow
 				sp.mesh = spm
-				sp.position = Vector3(cos(ang) * 1.14, 0.0, sin(ang) * 1.14)
+				sp.position = Vector3(cos(ang) * 1.18, 0.0, sin(ang) * 1.18)
 				gold_stars.add_child(sp)
 			skin_accessories.add_child(gold_stars)
 
 		"emperor":
-			var body_mat := _make_acc_mat_static("skin_emperor_body", TexCache.TEX_ICE_SNOW, Color(0.10, 0.42, 0.78), Color(0.24, 0.94, 0.86), 0.52, 0.76, 0.16)
-			_set_mat_rec_static(penguin_model, body_mat)
+			# Mythic Sovereign: royal sapphire-purple body, ermine white belly, 24k gold flippers/beak/epaulets, grand imperial cape, floating diamond crown, dual halos & aurora pearls!
+			var royal := _make_acc_mat_static("skin_em_royal", TexCache.TEX_ICE_SNOW, Color(0.14, 0.20, 0.68), Color(0.18, 0.42, 1.0), 0.42, 0.45, 0.26)
+			var ermine := _make_acc_mat_static("skin_em_ermine", TexCache.TEX_ICE_SNOW, Color(0.95, 0.99, 1.0), Color(0.32, 0.94, 0.92), 0.22, 0.10, 0.42)
+			var gold := _make_acc_mat_static("skin_em_gold", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.88, 0.22), Color(1.0, 0.80, 0.14), 1.35, 0.92, 0.12)
+			var aurora := _make_acc_mat_static("skin_em_aurora", TexCache.TEX_ICE_SNOW, Color(0.30, 1.0, 0.92), Color(0.24, 1.0, 0.90), 2.0)
+			_style_penguin_parts(penguin_model, {
+				"Body": royal,
+				"Belly": ermine,
+				"Head": royal,
+				"FacePatch": ermine,
+				"Flipper": gold,
+				"Tail": royal,
+				"Foot": gold,
+				"Beak": gold,
+				"Eye": aurora,
+			}, ["Helmet", "EarFlap", "GoggleStrap", "GoggleRim", "GoggleLens", "Scarf", "Belt", "Pouch", "Buckle"])
 
+			# Towering imperial jeweled crown + levitating spinning aurora diamond
 			var crown := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
-			cm.top_radius = 0.64
+			cm.top_radius = 0.66
 			cm.bottom_radius = 0.44
-			cm.height = 0.58
+			cm.height = 0.62
 			cm.radial_segments = 8
-			cm.material = _make_acc_mat_static("skin_emperor_crown", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.88, 0.24), Color(1.0, 0.82, 0.16), 1.45, 0.92, 0.12)
+			cm.material = gold
 			crown.mesh = cm
-			crown.position = Vector3(0.0, 2.52, 0.0)
+			crown.position = Vector3(0.0, 2.34, 0.0)
 			skin_accessories.add_child(crown)
 
 			var gem := MeshInstance3D.new()
 			gem.name = "CrownDiamond"
 			var gm := PrismMesh.new()
-			gm.size = Vector3(0.42, 0.52, 0.42)
-			gm.material = _make_acc_mat_static("skin_emperor_gem", TexCache.TEX_ICE_SNOW, Color(0.38, 1.0, 0.94), Color(0.28, 1.0, 0.90), 2.0)
+			gm.size = Vector3(0.46, 0.56, 0.46)
+			gm.material = aurora
 			gem.mesh = gm
-			gem.position = Vector3(0.0, 3.04, 0.0)
+			gem.position = Vector3(0.0, 2.94, 0.0)
 			skin_accessories.add_child(gem)
+
+			# Ornate golden shoulder epaulets with glowing aurora gems
+			for side in [-1.0, 1.0]:
+				var ep := MeshInstance3D.new()
+				var epm := BoxMesh.new()
+				epm.size = Vector3(0.56, 0.24, 0.56)
+				epm.material = gold
+				ep.mesh = epm
+				ep.position = Vector3(side * 0.78, 1.46, 0.0)
+				skin_accessories.add_child(ep)
+
+				var eg := MeshInstance3D.new()
+				var egm := SphereMesh.new()
+				egm.radius = 0.14
+				egm.height = 0.28
+				egm.radial_segments = 8
+				egm.rings = 4
+				egm.material = aurora
+				eg.mesh = egm
+				eg.position = Vector3(side * 0.88, 1.62, 0.0)
+				skin_accessories.add_child(eg)
+
+			# Grand flowing royal cape with white ermine trim
+			var rcape := MeshInstance3D.new()
+			rcape.name = "RoyalCape"
+			var rcm := BoxMesh.new()
+			rcm.size = Vector3(1.26, 1.32, 0.08)
+			rcm.material = royal
+			rcape.mesh = rcm
+			rcape.position = Vector3(0.0, 0.90, 0.62)
+			skin_accessories.add_child(rcape)
+
+			var rtrim := MeshInstance3D.new()
+			var rtm := BoxMesh.new()
+			rtm.size = Vector3(1.32, 0.18, 0.10)
+			rtm.material = ermine
+			rtrim.mesh = rtm
+			rtrim.position = Vector3(0.0, -0.58, 0.0)
+			rcape.add_child(rtrim)
 
 			# Double counter-rotating sacred royal halos
 			var halo_a := MeshInstance3D.new()
 			halo_a.name = "RoyalHaloA"
 			var hm := TorusMesh.new()
-			hm.inner_radius = 0.80
-			hm.outer_radius = 0.94
+			hm.inner_radius = 0.82
+			hm.outer_radius = 0.96
 			hm.rings = 16
 			hm.ring_segments = 5
-			hm.material = _make_acc_mat_static("skin_emperor_halo", TexCache.TEX_METAL_HAZARD, Color(1.0, 0.92, 0.30), Color(0.32, 1.0, 0.92), 1.65)
+			hm.material = gold
 			halo_a.mesh = hm
-			halo_a.position = Vector3(0.0, 2.60, 0.0)
+			halo_a.position = Vector3(0.0, 2.46, 0.0)
 			skin_accessories.add_child(halo_a)
 
 			var halo_b := MeshInstance3D.new()
 			halo_b.name = "RoyalHaloB"
 			var hmb := TorusMesh.new()
-			hmb.inner_radius = 1.08
-			hmb.outer_radius = 1.18
+			hmb.inner_radius = 1.12
+			hmb.outer_radius = 1.22
 			hmb.rings = 16
 			hmb.ring_segments = 4
-			hmb.material = _make_acc_mat_static("skin_emperor_halo_b", TexCache.TEX_ICE_SNOW, Color(0.38, 1.0, 0.92), Color(0.28, 0.98, 0.92), 1.55)
+			hmb.material = aurora
 			halo_b.mesh = hmb
-			halo_b.position = Vector3(0.0, 1.38, 0.0)
+			halo_b.position = Vector3(0.0, 1.30, 0.0)
 			skin_accessories.add_child(halo_b)
 
-			# 4 orbiting aurora pearls
+			# 4 bobbing orbiting aurora pearls
 			var pearls := Node3D.new()
 			pearls.name = "AuroraPearls"
-			pearls.position = Vector3(0.0, 1.50, 0.0)
-			var p_mat := _make_acc_mat_static("skin_emperor_pearl", TexCache.TEX_ICE_SNOW, Color(0.75, 1.0, 0.98), Color(0.38, 1.0, 0.92), 1.95)
+			pearls.position = Vector3(0.0, 1.44, 0.0)
 			for i in range(4):
 				var ang := float(i) * (TAU / 4.0)
 				var orb := MeshInstance3D.new()
 				orb.name = "Pearl%d" % i
 				var om := SphereMesh.new()
-				om.radius = 0.16
-				om.height = 0.32
+				om.radius = 0.17
+				om.height = 0.34
 				om.radial_segments = 8
 				om.rings = 5
-				om.material = p_mat
+				om.material = aurora
 				orb.mesh = om
-				orb.position = Vector3(cos(ang) * 1.18, 0.0, sin(ang) * 1.18)
+				orb.position = Vector3(cos(ang) * 1.22, 0.0, sin(ang) * 1.22)
 				pearls.add_child(orb)
 			skin_accessories.add_child(pearls)
 
@@ -805,7 +1254,7 @@ static func animate_skin_accessories(skin_accessories: Node3D, skin_id: String, 
 		"aviator":
 			var prop := skin_accessories.get_node_or_null("PropHub") as Node3D
 			if prop != null:
-				prop.rotation.z = t * 8.5 * speed_mult
+				prop.rotation.z = t * 9.0 * speed_mult
 			var scarf := skin_accessories.get_node_or_null("ScarfTail") as Node3D
 			if scarf != null:
 				scarf.rotation.y = sin(t * 7.2 * speed_mult) * (0.28 if is_moving else 0.14)
@@ -820,13 +1269,13 @@ static func animate_skin_accessories(skin_accessories: Node3D, skin_id: String, 
 				if cell != null:
 					var s := 0.90 + sin(t * 6.0 + float(i) * PI) * 0.16
 					cell.scale = Vector3(s, s, s)
-					cell.position.y = 1.84 + sin(t * 4.5 + float(i) * PI) * 0.06
+					cell.position.y = 1.76 + sin(t * 4.5 + float(i) * PI) * 0.06
 
 		"viking":
 			var rune := skin_accessories.get_node_or_null("RuneRing") as Node3D
 			if rune != null:
 				rune.rotation.y = t * 1.65
-				rune.position.y = 0.62 + sin(t * 3.0) * 0.10
+				rune.position.y = 0.58 + sin(t * 3.0) * 0.10
 			var cape := skin_accessories.get_node_or_null("FrostCape") as Node3D
 			if cape != null:
 				cape.rotation.x = 0.14 + sin(t * 4.5 * speed_mult) * 0.12 + (0.20 if is_moving else 0.0)
@@ -843,7 +1292,7 @@ static func animate_skin_accessories(skin_accessories: Node3D, skin_id: String, 
 					tail.rotation.x = sin(t * 7.2 * speed_mult + phase) * 0.14 + (0.28 if is_moving else 0.06)
 			var ring := skin_accessories.get_node_or_null("ShurikenRing") as Node3D
 			if ring != null:
-				ring.rotation.y = t * 4.2 * speed_mult
+				ring.rotation.y = t * 4.4 * speed_mult
 				ring.rotation.z = sin(t * 2.2) * 0.18
 				for i in range(3):
 					var st := ring.get_node_or_null("Star%d" % i) as Node3D
@@ -863,8 +1312,8 @@ static func animate_skin_accessories(skin_accessories: Node3D, skin_id: String, 
 				if orb != null:
 					var p := fposmod(t * 0.65 + float(i) * 0.25, 1.0)
 					var ang := t * 2.1 + float(i) * (TAU / 4.0)
-					var r := 0.88 + sin(p * PI) * 0.26
-					orb.position = Vector3(cos(ang) * r, 0.55 + p * 2.45, sin(ang) * r)
+					var r := 0.92 + sin(p * PI) * 0.28
+					orb.position = Vector3(cos(ang) * r, 0.50 + p * 2.45, sin(ang) * r)
 					var os := sin(p * PI) * 1.15
 					orb.scale = Vector3(os, os, os)
 					orb.rotation = Vector3(t * 3.0, t * 2.4, t * 1.8)
@@ -881,7 +1330,7 @@ static func animate_skin_accessories(skin_accessories: Node3D, skin_id: String, 
 			var drone := skin_accessories.get_node_or_null("HoloDrone") as Node3D
 			if drone != null:
 				var da := t * 1.9
-				drone.position = Vector3(cos(da) * 1.24, 2.24 + sin(t * 3.8) * 0.20, sin(da) * 1.24)
+				drone.position = Vector3(cos(da) * 1.24, 2.12 + sin(t * 3.8) * 0.20, sin(da) * 1.24)
 				drone.rotation.y = t * 3.4
 				drone.rotation.z = sin(t * 2.6) * 0.28
 
@@ -907,13 +1356,16 @@ static func animate_skin_accessories(skin_accessories: Node3D, skin_id: String, 
 			var gstars := skin_accessories.get_node_or_null("GoldStars") as Node3D
 			if gstars != null:
 				gstars.rotation.y = -t * 2.3
-				gstars.position.y = 1.40 + sin(t * 3.2) * 0.16
+				gstars.position.y = 1.38 + sin(t * 3.2) * 0.16
 
 		"emperor":
 			var gem := skin_accessories.get_node_or_null("CrownDiamond") as Node3D
 			if gem != null:
-				gem.position.y = 3.06 + sin(t * 3.4) * 0.14
+				gem.position.y = 2.94 + sin(t * 3.4) * 0.14
 				gem.rotation.y = t * 2.6
+			var rcape := skin_accessories.get_node_or_null("RoyalCape") as Node3D
+			if rcape != null:
+				rcape.rotation.x = 0.10 + sin(t * 3.2 * speed_mult) * 0.10 + (0.20 if is_moving else 0.0)
 			var ha := skin_accessories.get_node_or_null("RoyalHaloA") as Node3D
 			if ha != null:
 				ha.rotation.y = t * 1.7
